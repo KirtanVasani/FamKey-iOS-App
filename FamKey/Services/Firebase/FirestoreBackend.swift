@@ -1,0 +1,142 @@
+import FirebaseAuth
+import FirebaseCore
+import FirebaseFirestore
+import Foundation
+
+/// The shared backend: Firebase Auth for identity and Firestore for data.
+/// Each repository protocol is implemented in its own extension file.
+final class FirestoreBackend: @unchecked Sendable {
+    let db: Firestore
+    let auth: Auth
+
+    init(app: FirebaseApp) {
+        db = Firestore.firestore(app: app)
+        auth = Auth.auth(app: app)
+    }
+
+    // MARK: Identity
+
+    /// Signs in anonymously the first time. Firebase keeps this account in the Keychain, so the same
+    /// person gets the same ID on every launch. Sign in with Apple will later be linked to this account.
+    func currentUserID() async throws -> String {
+        if let user = auth.currentUser { return user.uid }
+        do {
+            return try await auth.signInAnonymously().user.uid
+        } catch {
+            throw Self.friendly(error)
+        }
+    }
+
+    // MARK: Paths
+
+    func household(_ id: String) -> DocumentReference { db.collection("households").document(id) }
+    func members(_ householdID: String) -> CollectionReference { household(householdID).collection("members") }
+    func cars(_ householdID: String) -> CollectionReference { household(householdID).collection("cars") }
+    func keys(_ householdID: String) -> CollectionReference { household(householdID).collection("keys") }
+    func trips(_ householdID: String) -> CollectionReference { household(householdID).collection("trips") }
+    func reservations(_ householdID: String) -> CollectionReference { household(householdID).collection("reservations") }
+    func inviteCode(_ code: String) -> DocumentReference { db.collection("inviteCodes").document(code) }
+
+    // MARK: Listening
+
+    /// Turns a Firestore snapshot listener into an async stream. The listener is removed when the
+    /// stream ends (for example when the screen goes away).
+    func listen<T: Sendable>(
+        _ makeQuery: @escaping @Sendable () -> Query,
+        map: @escaping @Sendable ([QueryDocumentSnapshot]) -> T
+    ) -> AsyncThrowingStream<T, Error> {
+        AsyncThrowingStream { continuation in
+            let holder = ListenerHolder()
+            let task = Task {
+                do {
+                    _ = try await self.currentUserID()
+                } catch {
+                    continuation.finish(throwing: error)
+                    return
+                }
+                let registration = makeQuery().addSnapshotListener { snapshot, error in
+                    if let error {
+                        continuation.finish(throwing: Self.friendly(error))
+                        return
+                    }
+                    if let snapshot {
+                        continuation.yield(map(snapshot.documents))
+                    }
+                }
+                holder.set(registration)
+            }
+            continuation.onTermination = { _ in
+                task.cancel()
+                holder.remove()
+            }
+        }
+    }
+
+    // MARK: Transactions
+
+    /// Runs `body` as a Firestore transaction: all its reads and writes happen as one step, and Firestore
+    /// retries it if another phone changed the same documents in the meantime.
+    /// Errors thrown inside (such as `FamKeyError.carAlreadyInUse`) come out unchanged.
+    func transaction<T>(_ body: @escaping (Transaction) throws -> T) async throws -> T {
+        let thrown = ErrorBox()
+        do {
+            let result = try await db.runTransaction { transaction, errorPointer -> Any? in
+                do {
+                    thrown.error = nil
+                    return try body(transaction)
+                } catch {
+                    thrown.error = error
+                    errorPointer?.pointee = error as NSError
+                    return nil
+                }
+            }
+            guard let value = result as? T else { throw thrown.error ?? FamKeyError.notFound }
+            return value
+        } catch {
+            throw thrown.error ?? Self.friendly(error)
+        }
+    }
+
+    // MARK: Errors
+
+    /// Maps Firebase errors to messages family members understand.
+    static func friendly(_ error: Error) -> Error {
+        if error is FamKeyError { return error }
+        let nsError = error as NSError
+        if nsError.domain == FirestoreErrorDomain, let code = FirestoreErrorCode.Code(rawValue: nsError.code) {
+            switch code {
+            case .unavailable, .deadlineExceeded: return FamKeyError.offline
+            case .permissionDenied, .unauthenticated: return FamKeyError.noAccess
+            case .notFound: return FamKeyError.notFound
+            default: return error
+            }
+        }
+        if nsError.domain == AuthErrorDomain, nsError.code == AuthErrorCode.networkError.rawValue {
+            return FamKeyError.offline
+        }
+        return error
+    }
+}
+
+/// Holds a listener registration that is created after an async sign-in check.
+private final class ListenerHolder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var registration: ListenerRegistration?
+    private var isRemoved = false
+
+    func set(_ registration: ListenerRegistration) {
+        lock.lock(); defer { lock.unlock() }
+        if isRemoved { registration.remove() } else { self.registration = registration }
+    }
+
+    func remove() {
+        lock.lock(); defer { lock.unlock() }
+        isRemoved = true
+        registration?.remove()
+        registration = nil
+    }
+}
+
+private final class ErrorBox: @unchecked Sendable {
+    var error: Error?
+}

@@ -1,0 +1,99 @@
+rules_version = '2';
+
+// FamKey security rules.
+// Every request is checked here on Google's servers, whatever the app does.
+// Summary:
+// - You can only see a family's data if you are a member of it.
+// - You join with the family's invite code; you create a family as its admin.
+// - Admins add, edit and remove cars and keys. Members take, return, hand off and reserve.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function householdPath(hid) { return /databases/$(database)/documents/households/$(hid); }
+    function memberPath(hid) { return /databases/$(database)/documents/households/$(hid)/members/$(uid()); }
+    function isMember(hid) { return signedIn() && exists(memberPath(hid)); }
+    function isAdmin(hid) { return isMember(hid) && get(memberPath(hid)).data.role == 'admin'; }
+    // True when an update only touches the listed fields.
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // Look up a family by invite code. You can read one code you know, but never list them.
+    match /inviteCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && getAfter(householdPath(request.resource.data.householdId)).data.createdBy == uid();
+      // Removed with the family when its last member deletes their account.
+      allow delete: if isAdmin(resource.data.householdId);
+    }
+
+    // Remembers which family an account belongs to, so Sign in with Apple can find it after a reinstall.
+    // Only you can see or change yours, and it can only point at a family you are a member of.
+    match /users/{userId} {
+      allow read, delete: if signedIn() && userId == uid();
+      allow create, update: if signedIn() && userId == uid()
+        && request.resource.data.keys().hasOnly(['householdId'])
+        && existsAfter(/databases/$(database)/documents/households/$(request.resource.data.householdId)/members/$(uid()));
+    }
+
+    match /households/{hid} {
+      allow read: if isMember(hid);
+      allow create: if signedIn() && request.resource.data.createdBy == uid();
+      allow update: if isAdmin(hid) && onlyChanges(['name']);
+      // Only used when the last member deletes their account.
+      allow delete: if isAdmin(hid);
+
+      match /members/{memberId} {
+        allow read: if isMember(hid) || (signedIn() && memberId == uid());
+        allow create: if signedIn() && memberId == uid() && (
+          // Joining: must present the family's current invite code.
+          (request.resource.data.role == 'member'
+            && request.resource.data.inviteCode == get(householdPath(hid)).data.inviteCode)
+          // Creating a family: the creator becomes its first admin, in the same write.
+          || (request.resource.data.role == 'admin'
+            && !exists(householdPath(hid))
+            && getAfter(householdPath(hid)).data.createdBy == uid())
+        );
+        // You can rename yourself; admins can also change roles.
+        allow update: if isAdmin(hid) || (memberId == uid() && onlyChanges(['displayName']));
+        allow delete: if memberId == uid() || isAdmin(hid);
+      }
+
+      match /cars/{carId} {
+        allow read: if isMember(hid);
+        allow create, delete: if isAdmin(hid);
+        // Members may only change what taking, returning and reserving changes.
+        allow update: if isAdmin(hid)
+          || (isMember(hid) && onlyChanges(['status', 'activeTripId', 'driverId', 'reservationSlots']));
+      }
+
+      match /keys/{keyId} {
+        allow read: if isMember(hid);
+        allow create, delete: if isAdmin(hid);
+        allow update: if isAdmin(hid) || (isMember(hid) && onlyChanges(['holderType', 'holderValue']));
+      }
+
+      match /trips/{tripId} {
+        allow read: if isMember(hid);
+        // A new trip must be yours and must be the car's active trip in the same write,
+        // so a trip can't be started without marking the car as taken.
+        allow create: if isMember(hid)
+          && request.resource.data.memberId == uid()
+          && getAfter(/databases/$(database)/documents/households/$(hid)/cars/$(request.resource.data.carId)).data.activeTripId == tripId;
+        allow update: if isMember(hid) && onlyChanges(['endedAt', 'keyReturnedTo']);
+        allow delete: if isAdmin(hid);
+      }
+
+      match /reservations/{reservationId} {
+        allow read: if isMember(hid);
+        // Must be yours and recorded on the car (where the double-booking check runs) in the same write.
+        allow create: if isMember(hid)
+          && request.resource.data.memberId == uid()
+          && reservationId in getAfter(/databases/$(database)/documents/households/$(hid)/cars/$(request.resource.data.carId)).data.reservationSlots;
+        allow delete: if isMember(hid) && (resource.data.memberId == uid() || isAdmin(hid));
+      }
+    }
+  }
+}
