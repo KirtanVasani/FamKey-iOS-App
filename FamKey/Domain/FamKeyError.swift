@@ -1,0 +1,70 @@
+import Foundation
+
+/// Errors the app shows to people. Messages are written for family members, not developers.
+enum FamKeyError: LocalizedError, Equatable, Sendable {
+    case carAlreadyInUse(by: String)
+    case alreadyUsingCar
+    case carInService
+    case carNotInUse
+    case carInUseCannotDelete
+    case notYourTrip
+    case keyNotHeldByYou
+    case keyAlreadyThere
+    case reservationOverlaps
+    case invalidReservationRange
+    case householdNotFound
+    case notAdmin
+    case notFound
+    case offline
+    case noAccess
+    case appleIDInUse
+    case appleSignInFailed
+    case appleSignInUnavailable
+    case returnCarBeforeDeleting
+    case handOffKeysBeforeDeleting
+
+    var errorDescription: String? {
+        switch self {
+        case .carAlreadyInUse(let name):
+            return "\(name) just took this car."
+        case .alreadyUsingCar:
+            return "You're already using this car."
+        case .carInService:
+            return "This car is in service right now."
+        case .carNotInUse:
+            return "This car isn't in use, so there's nothing to return."
+        case .carInUseCannotDelete:
+            return "Someone is using this car. Remove it after it's returned."
+        case .notYourTrip:
+            return "Someone else is using this car. Only they or an admin can return it."
+        case .keyNotHeldByYou:
+            return "Only the person holding this key (or an admin) can hand it off."
+        case .keyAlreadyThere:
+            return "The key is already there."
+        case .reservationOverlaps:
+            return "This car is already reserved for part of that time."
+        case .invalidReservationRange:
+            return "The reservation must end after it starts."
+        case .householdNotFound:
+            return "No family found with that invite code. Check the code and try again."
+        case .notAdmin:
+            return "Only admins can do this."
+        case .notFound:
+            return "This item no longer exists."
+        case .offline:
+            return "You're offline. Connect to the internet and try again."
+        case .noAccess:
+            return "You don't have access to this family anymore."
+        case .appleIDInUse:
+            return "This Apple ID is already used by another FamKey account. To switch to it, leave this family first, then sign in with Apple."
+        case .appleSignInFailed:
+            return "Sign in with Apple didn't finish. Please try again."
+        case .appleSignInUnavailable:
+            return "Sign in with Apple needs the online family setup."
+        case .returnCarBeforeDeleting:
+            return "You're still using a car. Return it before deleting your account."
+        case .handOffKeysBeforeDeleting:
+            return "You're still holding a key. Leave it on a hook or hand it to someone before deleting your account."
+        }
+    }
+}
