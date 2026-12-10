@@ -1,0 +1,21 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.dSYM.zip
+*.xcarchive
+
+# Backend config and secrets (never commit)
+GoogleService-Info.plist
+Secrets.xcconfig
+*.p8
+*.p12
+*.mobileprovision
+
+.DS_Store
+
+# Firebase emulator logs
+*-debug.log
+.firebase/
