@@ -24,6 +24,21 @@ enum FirebaseSetup {
         return .local(InMemoryBackend.persistent())
     }
 
+    /// Passes links meant for Firebase Auth (phone sign-in's web check) back to it.
+    static func handleOpenURL(_ url: URL) {
+        for app in FirebaseApp.allApps?.values.map({ $0 }) ?? [] where Auth.auth(app: app).canHandle(url) {
+            return
+        }
+    }
+
+    /// Passes notifications meant for Firebase Auth to it. Every configured app is asked, because
+    /// the emulator tests run several apps (one per pretend person) in the same process.
+    static func handleNotification(_ userInfo: [AnyHashable: Any]) {
+        for app in FirebaseApp.allApps?.values.map({ $0 }) ?? [] where Auth.auth(app: app).canHandleNotification(userInfo) {
+            return
+        }
+    }
+
     /// Configures a Firebase app that talks to the Local Emulator Suite.
     /// Project IDs starting with "demo-" never reach real Firebase servers, so these placeholder values are safe.
     static func configureEmulator(name: String? = nil, host: String = "127.0.0.1") -> FirebaseApp? {

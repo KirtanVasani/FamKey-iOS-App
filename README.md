@@ -28,19 +28,23 @@ The app picks its backend at launch:
 1. In the [Firebase console](https://console.firebase.google.com) create a project (the free Spark plan is enough).
 2. Add an iOS app with bundle ID `com.kirtanvasani.FamKey` and download `GoogleService-Info.plist`
    into the `FamKey/` folder. It is in `.gitignore`; don't commit it.
-3. **Build → Authentication → Sign-in method**: enable **Anonymous** and **Apple**
-   (for an iOS-only app, just switch Apple on; the Services ID and key fields can stay empty).
+3. **Build → Authentication → Sign-in method**: enable **Anonymous** and **Phone**.
+   Sending real SMS may need the project on the Blaze (pay as you go) plan. For testing without SMS, add
+   numbers with fixed codes under **Phone → Phone numbers for testing**.
 4. **Build → Firestore Database**: create the database (production mode, a region near you, e.g. `asia-south1`).
 5. In `.firebaserc`, replace `demo-famkey` with your project ID, then upload the security rules:
    `firebase login` and `firebase deploy --only firestore:rules`.
-6. In Xcode → FamKey target → Signing & Capabilities, pick your Team. The **Sign in with Apple**
-   capability is already in `FamKey.entitlements`; Xcode adds it to your App ID automatically.
+6. In Xcode → FamKey target → Signing & Capabilities, pick your Team. A free Personal Team works:
+   the app uses no capabilities that need the paid program.
+7. If you use a different Firebase project, update the URL scheme in `FamKey-Info.plist`:
+   `app-` plus `GOOGLE_APP_ID` from `GoogleService-Info.plist` with `:` replaced by `-`.
 
 ### Accounts
 
-Every phone starts with an anonymous Firebase account. Sign in with Apple is the first onboarding step
-(it can be skipped only against the emulator). It ties that account to the person's Apple ID, so after a
-reinstall or on a new iPhone, signing in with the same Apple ID goes straight back to their family.
+Every phone starts with an anonymous Firebase account. Signing in with a phone number and SMS code is the
+first onboarding step (it can be skipped only against the emulator). It ties that account to the number, so
+after a reinstall or on a new iPhone, signing in with the same number goes straight back to their family.
+Without push notifications, Firebase checks the app with a short reCAPTCHA web page before sending the SMS.
 `users/{uid}` stores which family an account belongs to for this. People who joined before signing in
 can do it from Family → Account.
 
@@ -55,8 +59,8 @@ so they need a connection and show "You're offline" instead of being queued.
 
 Profile → Delete account (only shown for online families; Apple requires it for App Store apps).
 The person must first return any car and leave their keys on a hook. Deleting removes their membership,
-their bookings, `users/{uid}` and the Firebase sign-in, and cancels Sign in with Apple for FamKey
-(people signed in with Apple confirm with Apple once more). If they are the last member, the whole family
+their bookings, `users/{uid}` and the Firebase sign-in (people signed in with a phone number confirm with a
+fresh SMS code). If they are the last member, the whole family
 is deleted. After changing `firestore.rules`, deploy again with `firebase deploy --only firestore:rules`.
 
 ### Testing against the emulator (no real project needed)

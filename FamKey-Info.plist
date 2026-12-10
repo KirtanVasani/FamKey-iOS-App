@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	Phone sign-in: when push notifications aren't available, Firebase checks the app with a short web
+	page (reCAPTCHA) and comes back to FamKey through this URL scheme. It is "app-" plus GOOGLE_APP_ID
+	from GoogleService-Info.plist with ":" replaced by "-". It's a public identifier, not a secret.
+	The second scheme is for the Firebase Local Emulator (demo project used in tests).
+	Everything else in Info.plist is generated from the build settings.
+	-->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app-1-1021442545147-ios-09cf0730ff4ff8e5df275e</string>
+				<string>app-1-000000000000-ios-0000000000000000</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -62,7 +62,7 @@ struct AccountDeletionTests {
         session.signIn(household: DemoData.household, member: DemoData.dad)
         let viewModel = HouseholdViewModel(household: DemoData.household, member: DemoData.dad, services: services, session: session)
 
-        await viewModel.deleteAccount(apple: nil)
+        await viewModel.deleteAccount()
 
         #expect(await accounts.deletedMemberIDs == [DemoData.dad.id])
         #expect(session.member == nil)
@@ -74,7 +74,7 @@ struct AccountDeletionTests {
         let session = SessionStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)") ?? .standard)
         let viewModel = HouseholdViewModel(household: DemoData.household, member: DemoData.mom, services: services, session: session)
 
-        await viewModel.deleteAccount(apple: nil)
+        await viewModel.deleteAccount()
 
         #expect(viewModel.alert?.message == FamKeyError.returnCarBeforeDeleting.errorDescription)
     }

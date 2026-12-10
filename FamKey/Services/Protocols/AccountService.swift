@@ -1,16 +1,10 @@
 import Foundation
 
-/// What Sign in with Apple hands back, already unpacked from AuthenticationServices.
-struct AppleCredential: Sendable {
-    /// The signed token from Apple that proves who the person is.
-    let idToken: String
-    /// The random value whose hash was sent with the request. Firebase checks they match,
-    /// so a stolen token can't be replayed.
-    let rawNonce: String
-    /// Only sent the very first time someone signs in to the app.
-    let fullName: PersonNameComponents?
-    /// A one-time code from Apple. Needed when deleting an account, to cancel the app's access to the Apple ID.
-    var authorizationCode: String? = nil
+/// A code the person typed from the SMS, plus the ID Firebase gave back when the SMS was sent.
+/// Together they prove the person owns the phone number.
+struct PhoneVerification: Sendable, Equatable {
+    let verificationID: String
+    let code: String
 }
 
 /// A family membership found for an account, for example after reinstalling the app.
@@ -21,19 +15,24 @@ struct RestoredSession: Equatable, Sendable {
 
 /// The person's account on this phone.
 protocol AccountService: Sendable {
-    /// True when this phone's account is tied to an Apple ID.
-    func isSignedInWithApple() async -> Bool
+    /// The phone number this account is tied to, in international format (+919876543210), or nil.
+    func signedInPhoneNumber() async -> String?
 
-    /// Ties the account to an Apple ID.
-    /// - If this phone's account isn't tied to an Apple ID yet, the Apple ID is added to it, so nothing changes for the family.
-    /// - If the Apple ID already has a FamKey account (reinstall, new phone) and the person hasn't joined
+    /// Sends a 6-digit code by SMS.
+    /// - Parameter phoneNumber: International format, for example +919876543210.
+    /// - Returns: The verification ID to pass back with the code.
+    func sendCode(to phoneNumber: String) async throws -> String
+
+    /// Ties the account to a phone number.
+    /// - If this phone's account isn't tied to a number yet, the number is added to it, so nothing changes for the family.
+    /// - If the number already has a FamKey account (reinstall, new phone) and the person hasn't joined
     ///   a family on this phone yet, the phone switches to that account and its family is returned.
     /// - Parameter currentHouseholdID: The family the person is in on this phone, if any.
-    func signInWithApple(_ credential: AppleCredential, currentHouseholdID: String?) async throws -> RestoredSession?
+    func signIn(with verification: PhoneVerification, currentHouseholdID: String?) async throws -> RestoredSession?
 
     /// Deletes the person's account and data: their membership, bookings and sign-in. If they are the last
     /// person in the family, the family's cars, keys and history go too. Can't be undone.
-    /// - Parameter apple: A fresh Sign in with Apple. Required when the account is tied to an Apple ID.
+    /// - Parameter verification: A fresh SMS code. Required when the account is tied to a phone number.
     /// - Throws: `returnCarBeforeDeleting` or `handOffKeysBeforeDeleting` while the person still has a car or key.
-    func deleteAccount(member: Member, apple: AppleCredential?) async throws
+    func deleteAccount(member: Member, verification: PhoneVerification?) async throws
 }

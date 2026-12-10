@@ -17,7 +17,7 @@ final class FirestoreBackend: @unchecked Sendable {
     // MARK: Identity
 
     /// Signs in anonymously the first time. Firebase keeps this account in the Keychain, so the same
-    /// person gets the same ID on every launch. Sign in with Apple will later be linked to this account.
+    /// person gets the same ID on every launch. A phone number is linked to this account at sign-in.
     func currentUserID() async throws -> String {
         if let user = auth.currentUser { return user.uid }
         do {
@@ -111,8 +111,18 @@ final class FirestoreBackend: @unchecked Sendable {
             default: return error
             }
         }
-        if nsError.domain == AuthErrorDomain, nsError.code == AuthErrorCode.networkError.rawValue {
-            return FamKeyError.offline
+        if nsError.domain == AuthErrorDomain, let code = AuthErrorCode(rawValue: nsError.code) {
+            switch code {
+            case .networkError: return FamKeyError.offline
+            case .invalidPhoneNumber, .missingPhoneNumber: return FamKeyError.invalidPhoneNumber
+            case .invalidVerificationCode, .missingVerificationCode: return FamKeyError.wrongCode
+            case .sessionExpired: return FamKeyError.codeExpired
+            case .tooManyRequests, .quotaExceeded: return FamKeyError.tooManyAttempts
+            case .credentialAlreadyInUse: return FamKeyError.phoneNumberInUse
+            // Phone sign-in is off in the Firebase console, or the project has no billing for SMS.
+            case .operationNotAllowed: return FamKeyError.smsNotEnabled
+            default: return error
+            }
         }
         return error
     }

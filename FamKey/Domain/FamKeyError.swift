@@ -17,9 +17,14 @@ enum FamKeyError: LocalizedError, Equatable, Sendable {
     case notFound
     case offline
     case noAccess
-    case appleIDInUse
-    case appleSignInFailed
-    case appleSignInUnavailable
+    case phoneNumberInUse
+    case signInFailed
+    case signInUnavailable
+    case invalidPhoneNumber
+    case wrongCode
+    case codeExpired
+    case tooManyAttempts
+    case smsNotEnabled
     case returnCarBeforeDeleting
     case handOffKeysBeforeDeleting
 
@@ -55,12 +60,22 @@ enum FamKeyError: LocalizedError, Equatable, Sendable {
             return "You're offline. Connect to the internet and try again."
         case .noAccess:
             return "You don't have access to this family anymore."
-        case .appleIDInUse:
-            return "This Apple ID is already used by another FamKey account. To switch to it, leave this family first, then sign in with Apple."
-        case .appleSignInFailed:
-            return "Sign in with Apple didn't finish. Please try again."
-        case .appleSignInUnavailable:
-            return "Sign in with Apple needs the online family setup."
+        case .phoneNumberInUse:
+            return "This phone number is already used by another FamKey account. To switch to it, leave this family first, then sign in again."
+        case .signInFailed:
+            return "Sign-in didn't finish. Please try again."
+        case .signInUnavailable:
+            return "Signing in needs the online family setup."
+        case .invalidPhoneNumber:
+            return "That phone number doesn't look right. Check the country code and number."
+        case .wrongCode:
+            return "That code isn't right. Check the SMS and try again."
+        case .codeExpired:
+            return "That code has expired. Tap Resend code to get a new one."
+        case .tooManyAttempts:
+            return "Too many tries from this phone. Wait a while, then try again."
+        case .smsNotEnabled:
+            return "Phone sign-in isn't switched on for this app yet. Ask the family admin to check the Firebase setup."
         case .returnCarBeforeDeleting:
             return "You're still using a car. Return it before deleting your account."
         case .handOffKeysBeforeDeleting:

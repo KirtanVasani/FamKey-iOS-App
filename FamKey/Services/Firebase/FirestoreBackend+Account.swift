@@ -6,24 +6,37 @@ extension FirestoreBackend: AccountService {
     /// `users/{uid}` remembers which family an account belongs to, so it can be found again after a reinstall.
     func userDocument(_ uid: String) -> DocumentReference { db.collection("users").document(uid) }
 
-    func isSignedInWithApple() async -> Bool {
-        auth.currentUser?.providerData.contains { $0.providerID == "apple.com" } ?? false
+    func signedInPhoneNumber() async -> String? {
+        guard let user = auth.currentUser,
+              user.providerData.contains(where: { $0.providerID == PhoneAuthProviderID })
+        else { return nil }
+        return user.phoneNumber
     }
 
-    func signInWithApple(_ apple: AppleCredential, currentHouseholdID: String?) async throws -> RestoredSession? {
-        let credential = OAuthProvider.appleCredential(
-            withIDToken: apple.idToken, rawNonce: apple.rawNonce, fullName: apple.fullName
+    func sendCode(to phoneNumber: String) async throws -> String {
+        do {
+            // Firebase checks this is the real app before sending an SMS. Without push notifications
+            // (free Apple developer team) it shows a short web check (reCAPTCHA) instead.
+            return try await PhoneAuthProvider.provider(auth: auth).verifyPhoneNumber(phoneNumber, uiDelegate: nil)
+        } catch {
+            throw Self.friendly(error)
+        }
+    }
+
+    func signIn(with verification: PhoneVerification, currentHouseholdID: String?) async throws -> RestoredSession? {
+        let credential = PhoneAuthProvider.provider(auth: auth).credential(
+            withVerificationID: verification.verificationID, verificationCode: verification.code
         )
         do {
             if let user = auth.currentUser, user.isAnonymous {
                 do {
-                    // Add the Apple ID to this phone's account. The user ID stays the same.
+                    // Add the phone number to this phone's account. The user ID stays the same.
                     _ = try await user.link(with: credential)
                 } catch let error as NSError where error.code == AuthErrorCode.credentialAlreadyInUse.rawValue {
-                    // This Apple ID already has a FamKey account. Switching would lose the family joined on
+                    // This number already has a FamKey account. Switching would lose the family joined on
                     // this phone, so only switch while the person hasn't joined one yet.
-                    guard currentHouseholdID == nil else { throw FamKeyError.appleIDInUse }
-                    // Apple tokens work once, so Firebase hands back a fresh credential to sign in with.
+                    guard currentHouseholdID == nil else { throw FamKeyError.phoneNumberInUse }
+                    // An SMS code works once, so Firebase hands back a fresh credential to sign in with.
                     let updated = error.userInfo[AuthErrorUserInfoUpdatedCredentialKey] as? AuthCredential ?? credential
                     _ = try await auth.signIn(with: updated)
                 }
@@ -31,7 +44,7 @@ extension FirestoreBackend: AccountService {
                 _ = try await auth.signIn(with: credential)
             }
 
-            guard let uid = auth.currentUser?.uid else { throw FamKeyError.appleSignInFailed }
+            guard let uid = auth.currentUser?.uid else { throw FamKeyError.signInFailed }
             if let currentHouseholdID {
                 try await userDocument(uid).setData(["householdId": currentHouseholdID])
                 return nil

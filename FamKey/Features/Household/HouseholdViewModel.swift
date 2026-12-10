@@ -11,7 +11,9 @@ final class HouseholdViewModel {
     var displayName: String
     var alert: AlertMessage?
     /// nil until checked.
-    private(set) var isSignedInWithApple: Bool?
+    private(set) var isSignedIn: Bool?
+    /// The number this account is tied to, when signed in.
+    private(set) var phoneNumber: String?
     private(set) var isDeletingAccount = false
 
     let household: Household
@@ -60,20 +62,17 @@ final class HouseholdViewModel {
 
     func loadAccount() async {
         guard showsAccountSection else { return }
-        isSignedInWithApple = await services.accounts.isSignedInWithApple()
+        phoneNumber = await services.accounts.signedInPhoneNumber()
+        isSignedIn = phoneNumber != nil
     }
 
-    func signInWithApple(_ credential: AppleCredential) async {
-        do {
-            _ = try await services.accounts.signInWithApple(credential, currentHouseholdID: household.id)
-            isSignedInWithApple = true
-        } catch {
-            appleSignInFailed(error)
+    /// Adds a phone number to an account that joined without one, keeping this family.
+    func makePhoneLink() -> PhoneSignInViewModel {
+        PhoneSignInViewModel(accounts: services.accounts) { [weak self] verification in
+            guard let self else { return }
+            _ = try await services.accounts.signIn(with: verification, currentHouseholdID: household.id)
+            await loadAccount()
         }
-    }
-
-    func appleSignInFailed(_ error: Error) {
-        alert = AlertMessage(title: "Couldn't sign in", error: error)
     }
 
     func saveName() async {
@@ -89,18 +88,31 @@ final class HouseholdViewModel {
         }
     }
 
-    /// Accounts tied to an Apple ID must sign in with Apple once more to confirm the deletion.
-    var deletionNeedsApple: Bool { isSignedInWithApple == true }
+    /// Accounts tied to a phone number confirm the deletion with a fresh SMS code.
+    var deletionNeedsCode: Bool { isSignedIn == true && phoneNumber != nil }
 
-    func deleteAccount(apple: AppleCredential?) async {
+    /// The code sheet for confirming deletion. Errors (like still holding a key) show in the sheet.
+    func makeDeletionConfirmation() -> PhoneSignInViewModel? {
+        guard let phoneNumber else { return nil }
+        return PhoneSignInViewModel(accounts: services.accounts, fixedNumber: phoneNumber) { [weak self] verification in
+            try await self?.deleteAccount(verification: verification)
+        }
+    }
+
+    /// For accounts without a phone number (on-device, or emulator testing). Errors show as an alert.
+    func deleteAccount() async {
         isDeletingAccount = true
         defer { isDeletingAccount = false }
         do {
-            try await services.accounts.deleteAccount(member: member, apple: apple)
-            session.signOut()
+            try await deleteAccount(verification: nil)
         } catch {
             alert = AlertMessage(title: "Couldn't delete your account", error: error)
         }
+    }
+
+    private func deleteAccount(verification: PhoneVerification?) async throws {
+        try await services.accounts.deleteAccount(member: member, verification: verification)
+        session.signOut()
     }
 
     func leave() async {

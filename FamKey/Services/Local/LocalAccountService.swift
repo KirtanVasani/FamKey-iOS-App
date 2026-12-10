@@ -4,13 +4,17 @@ import Foundation
 struct LocalAccountService: AccountService {
     var backend: InMemoryBackend?
 
-    func isSignedInWithApple() async -> Bool { false }
+    func signedInPhoneNumber() async -> String? { nil }
 
-    func signInWithApple(_ credential: AppleCredential, currentHouseholdID: String?) async throws -> RestoredSession? {
-        throw FamKeyError.appleSignInUnavailable
+    func sendCode(to phoneNumber: String) async throws -> String {
+        throw FamKeyError.signInUnavailable
     }
 
-    func deleteAccount(member: Member, apple: AppleCredential?) async throws {
+    func signIn(with verification: PhoneVerification, currentHouseholdID: String?) async throws -> RestoredSession? {
+        throw FamKeyError.signInUnavailable
+    }
+
+    func deleteAccount(member: Member, verification: PhoneVerification?) async throws {
         try await backend?.deleteAccountData(member: member)
     }
 }

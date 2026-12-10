@@ -4,6 +4,7 @@ import SwiftUI
 struct OnboardingView: View {
     @State private var viewModel: OnboardingViewModel
     @FocusState private var focusedField: Field?
+    @State private var phoneSignIn: PhoneSignInViewModel?
 
     private enum Field { case name, code, family }
 
@@ -20,6 +21,7 @@ struct OnboardingView: View {
                 }
             }
             .task { await viewModel.checkExistingAccount() }
+            .sheet(item: $phoneSignIn) { PhoneSignInSheet(viewModel: $0) }
             .alert(
                 viewModel.alert?.title ?? "",
                 isPresented: Binding(
@@ -65,22 +67,18 @@ struct OnboardingView: View {
                 .padding(.top, 32)
             Spacer(minLength: 24)
             VStack(spacing: 14) {
-                if viewModel.isWorking {
-                    ProgressView()
-                        .tint(Palette.accent)
-                        .frame(height: 50)
-                } else {
-                    AppleSignInButton(
-                        onCredential: { credential in Task { await viewModel.signInWithApple(credential) } },
-                        onError: { viewModel.appleSignInFailed($0) }
-                    )
+                Button {
+                    phoneSignIn = viewModel.makePhoneSignIn()
+                } label: {
+                    Label("Continue with phone number", systemImage: "phone.fill")
                 }
-                Text("Your Apple ID keeps your place in the family if you reinstall FamKey or get a new iPhone. Free for families, no ads.")
+                .buttonStyle(.primary)
+                Text("We'll text you a code. Your number keeps your place in the family if you reinstall FamKey or get a new iPhone. Free for families, no ads.")
                     .font(.footnote)
                     .foregroundStyle(Palette.textMuted)
                     .multilineTextAlignment(.center)
-                if viewModel.canSkipAppleSignIn {
-                    Button("Skip (emulator only)") { viewModel.skipAppleSignIn() }
+                if viewModel.canSkipSignIn {
+                    Button("Skip (emulator only)") { viewModel.skipSignIn() }
                         .font(.subheadline)
                         .foregroundStyle(Palette.textMuted)
                         .frame(minHeight: 44)
@@ -204,7 +202,7 @@ struct OnboardingView: View {
     ))
 }
 
-#Preview("Sign in with Apple") {
+#Preview("Sign in") {
     var services = PreviewSupport.services()
     services.mode = .firebase
     return OnboardingView(viewModel: OnboardingViewModel(

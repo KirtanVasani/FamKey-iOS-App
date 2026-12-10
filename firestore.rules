@@ -29,7 +29,7 @@ service cloud.firestore {
       allow delete: if isAdmin(resource.data.householdId);
     }
 
-    // Remembers which family an account belongs to, so Sign in with Apple can find it after a reinstall.
+    // Remembers which family an account belongs to, so phone sign-in can find it after a reinstall.
     // Only you can see or change yours, and it can only point at a family you are a member of.
     match /users/{userId} {
       allow read, delete: if signedIn() && userId == uid();

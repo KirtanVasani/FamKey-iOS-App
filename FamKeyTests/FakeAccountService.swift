@@ -1,36 +1,41 @@
 import Foundation
 @testable import FamKey
 
-/// Records Sign in with Apple calls and returns whatever the test sets up.
+/// Records phone sign-in calls and returns whatever the test sets up.
 actor FakeAccountService: AccountService {
-    var signedIn: Bool
+    var phoneNumber: String?
     var result: Result<RestoredSession?, Error>
+    var sendFailure: Error?
+    private(set) var sentTo: [String] = []
+    private(set) var verifications: [PhoneVerification] = []
     private(set) var householdIDs: [String?] = []
-    private(set) var deletedMemberIDs: [String] = []
+    private(set) var deletions: [(memberID: String, verification: PhoneVerification?)] = []
 
-    init(signedIn: Bool = false, result: Result<RestoredSession?, Error> = .success(nil)) {
-        self.signedIn = signedIn
+    init(phoneNumber: String? = nil, result: Result<RestoredSession?, Error> = .success(nil), sendFailure: Error? = nil) {
+        self.phoneNumber = phoneNumber
         self.result = result
+        self.sendFailure = sendFailure
     }
 
-    func isSignedInWithApple() async -> Bool { signedIn }
+    var deletedMemberIDs: [String] { deletions.map(\.memberID) }
 
-    func signInWithApple(_ credential: AppleCredential, currentHouseholdID: String?) async throws -> RestoredSession? {
+    func signedInPhoneNumber() async -> String? { phoneNumber }
+
+    func sendCode(to phoneNumber: String) async throws -> String {
+        if let sendFailure { throw sendFailure }
+        sentTo.append(phoneNumber)
+        return "verification-\(sentTo.count)"
+    }
+
+    func signIn(with verification: PhoneVerification, currentHouseholdID: String?) async throws -> RestoredSession? {
+        verifications.append(verification)
         householdIDs.append(currentHouseholdID)
         let restored = try result.get()
-        signedIn = true
+        phoneNumber = sentTo.last ?? "+910000000000"
         return restored
     }
 
-    func deleteAccount(member: Member, apple: AppleCredential?) async throws {
-        deletedMemberIDs.append(member.id)
-    }
-}
-
-extension AppleCredential {
-    static func test(givenName: String? = nil) -> AppleCredential {
-        var name = PersonNameComponents()
-        name.givenName = givenName
-        return AppleCredential(idToken: "token", rawNonce: "nonce", fullName: givenName == nil ? nil : name)
+    func deleteAccount(member: Member, verification: PhoneVerification?) async throws {
+        deletions.append((member.id, verification))
     }
 }

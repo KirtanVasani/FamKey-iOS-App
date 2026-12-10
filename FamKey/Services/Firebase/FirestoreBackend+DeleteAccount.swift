@@ -3,17 +3,19 @@ import FirebaseFirestore
 import Foundation
 
 extension FirestoreBackend {
-    func deleteAccount(member: Member, apple: AppleCredential?) async throws {
+    func deleteAccount(member: Member, verification: PhoneVerification?) async throws {
         guard let user = auth.currentUser, user.uid == member.id else { throw FamKeyError.noAccess }
         let householdID = member.householdId
-        let isAppleAccount = user.providerData.contains { $0.providerID == "apple.com" }
+        let isPhoneAccount = user.providerData.contains { $0.providerID == PhoneAuthProviderID }
 
         do {
-            // Firebase only deletes an account that signed in recently. Signing in with Apple again
-            // right now proves it's really this person and satisfies that check.
-            if isAppleAccount {
-                guard let apple, apple.authorizationCode != nil else { throw FamKeyError.appleSignInFailed }
-                let credential = OAuthProvider.appleCredential(withIDToken: apple.idToken, rawNonce: apple.rawNonce, fullName: nil)
+            // Firebase only deletes an account that signed in recently. A fresh SMS code right now
+            // proves it's really this person and satisfies that check.
+            if isPhoneAccount {
+                guard let verification else { throw FamKeyError.signInFailed }
+                let credential = PhoneAuthProvider.provider(auth: auth).credential(
+                    withVerificationID: verification.verificationID, verificationCode: verification.code
+                )
                 _ = try await user.reauthenticate(with: credential)
             }
 
@@ -38,10 +40,6 @@ extension FirestoreBackend {
                 try await leaveHousehold(member: member)
             }
 
-            // Apple requires apps to cancel their access to the Apple ID when an account is deleted.
-            if isAppleAccount, let code = apple?.authorizationCode {
-                try await auth.revokeToken(withAuthorizationCode: code)
-            }
             do {
                 try await user.delete()
             } catch where user.isAnonymous {

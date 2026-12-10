@@ -12,7 +12,7 @@ final class OnboardingViewModel {
         var title: String { self == .join ? "Join Family" : "Create Family" }
     }
 
-    /// Online families start with Sign in with Apple; on-device mode goes straight to the details.
+    /// Online families start by signing in with a phone number; on-device mode goes straight to the details.
     enum Step: Equatable {
         case signIn
         case details
@@ -35,40 +35,34 @@ final class OnboardingViewModel {
         step = services.mode.isShared ? .signIn : .details
     }
 
-    /// Skipping Apple sign-in is only for testing against the emulator. Family phones always sign in,
+    /// Skipping sign-in is only for testing against the emulator. Family phones always sign in,
     /// so a reinstall or new iPhone can find the family again.
-    var canSkipAppleSignIn: Bool { services.mode == .emulator }
+    var canSkipSignIn: Bool { services.mode == .emulator }
 
-    /// Someone who left a family is still signed in with Apple, so they skip straight to the details.
+    /// Someone who left a family is still signed in, so they skip straight to the details.
     func checkExistingAccount() async {
-        guard step == .signIn, await services.accounts.isSignedInWithApple() else { return }
+        guard step == .signIn, await services.accounts.signedInPhoneNumber() != nil else { return }
         step = .details
     }
 
-    func signInWithApple(_ credential: AppleCredential) async {
-        isWorking = true
-        defer { isWorking = false }
-        do {
-            if let restored = try await services.accounts.signInWithApple(credential, currentHouseholdID: nil) {
-                // This Apple ID already belongs to a family: go straight back in.
-                session.signIn(household: restored.household, member: restored.member)
-                return
-            }
-            if trimmed(displayName).isEmpty, let givenName = credential.fullName?.givenName {
-                displayName = givenName
-            }
-            step = .details
-        } catch {
-            appleSignInFailed(error)
+    /// The phone number and code sheet. Once the code is accepted, the person goes back into their
+    /// family if the number already has one, or on to joining or creating a family.
+    func makePhoneSignIn() -> PhoneSignInViewModel {
+        PhoneSignInViewModel(accounts: services.accounts) { [weak self] verification in
+            try await self?.signIn(with: verification)
         }
     }
 
-    func appleSignInFailed(_ error: Error) {
-        alert = AlertMessage(title: "Couldn't sign in", error: error)
+    func signIn(with verification: PhoneVerification) async throws {
+        if let restored = try await services.accounts.signIn(with: verification, currentHouseholdID: nil) {
+            session.signIn(household: restored.household, member: restored.member)
+            return
+        }
+        step = .details
     }
 
-    func skipAppleSignIn() {
-        guard canSkipAppleSignIn else { return }
+    func skipSignIn() {
+        guard canSkipSignIn else { return }
         step = .details
     }
 

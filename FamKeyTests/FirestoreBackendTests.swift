@@ -158,7 +158,7 @@ struct FirestoreBackendTests {
             startAt: start, endAt: start.addingTimeInterval(3600), note: ""
         ), in: family.household.id)
 
-        try await family.other.deleteAccount(member: family.otherMember, apple: nil)
+        try await family.other.deleteAccount(member: family.otherMember, verification: nil)
 
         let members = try await Emulator.server(family.admin.members(family.household.id))
         #expect(members.map(\.documentID) == [family.adminMember.id])
@@ -171,7 +171,7 @@ struct FirestoreBackendTests {
         let family = try await makeFamily()
         _ = try await family.other.takeCar(carID: family.car.id, keyID: nil, by: family.otherMember)
         await #expect(throws: FamKeyError.returnCarBeforeDeleting) {
-            try await family.other.deleteAccount(member: family.otherMember, apple: nil)
+            try await family.other.deleteAccount(member: family.otherMember, verification: nil)
         }
     }
 
@@ -181,7 +181,7 @@ struct FirestoreBackendTests {
         let car = Car(id: UUID().uuidString, householdId: household.id, name: "Swift", plate: "", photoURL: nil, status: .available)
         try await admin.addCar(car, keys: [CarKey(id: "\(car.id)-main", carId: car.id, label: "Main key", holder: .place("Hook"))])
 
-        try await admin.deleteAccount(member: member, apple: nil)
+        try await admin.deleteAccount(member: member, verification: nil)
 
         // Look with a fresh person: the family and its invite code are gone.
         let outsider = try Emulator.person()

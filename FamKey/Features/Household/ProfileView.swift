@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Your name, your Apple ID sign-in, admin tools and leaving the family. Opened from your avatar.
+/// Your name, your phone sign-in, admin tools and leaving the family. Opened from your avatar.
 struct ProfileView: View {
     @Bindable var viewModel: HouseholdViewModel
     let services: AppServices
@@ -8,7 +8,7 @@ struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isConfirmingLeave = false
     @State private var isConfirmingDelete = false
-    @State private var isConfirmingWithApple = false
+    @State private var phoneSheet: PhoneSheet?
     @FocusState private var isNameFocused: Bool
 
     var body: some View {
@@ -60,27 +60,28 @@ struct ProfileView: View {
                 titleVisibility: .visible
             ) {
                 Button("Delete Account", role: .destructive) {
-                    if viewModel.deletionNeedsApple {
-                        isConfirmingWithApple = true
+                    if viewModel.deletionNeedsCode, let confirmation = viewModel.makeDeletionConfirmation() {
+                        phoneSheet = PhoneSheet(viewModel: confirmation, isDeletion: true)
                     } else {
-                        Task { await viewModel.deleteAccount(apple: nil) }
+                        Task { await viewModel.deleteAccount() }
                     }
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(Self.deleteMessage)
             }
-            .sheet(isPresented: $isConfirmingWithApple) {
-                DeleteAccountAppleSheet(
-                    onCredential: { credential in
-                        isConfirmingWithApple = false
-                        Task { await viewModel.deleteAccount(apple: credential) }
-                    },
-                    onError: { error in
-                        isConfirmingWithApple = false
-                        viewModel.appleSignInFailed(error)
-                    }
-                )
+            .sheet(item: $phoneSheet) { sheet in
+                if sheet.isDeletion {
+                    PhoneSignInSheet(
+                        viewModel: sheet.viewModel,
+                        title: "Confirm it's you",
+                        message: "To delete your account, enter the code we text you.",
+                        verifyLabel: "Delete account",
+                        isDestructive: true
+                    )
+                } else {
+                    PhoneSignInSheet(viewModel: sheet.viewModel)
+                }
             }
             .overlay {
                 if viewModel.isDeletingAccount {
@@ -141,21 +142,22 @@ struct ProfileView: View {
     private var accountSection: some View {
         group(
             title: "Account",
-            footer: viewModel.isSignedInWithApple == true
-                ? "If you reinstall FamKey or get a new iPhone, sign in with the same Apple ID to come back to this family."
-                : "Sign in so you can get back into this family after reinstalling FamKey or changing phones."
+            footer: viewModel.isSignedIn == true
+                ? "If you reinstall FamKey or get a new iPhone, sign in with this number to come back to this family."
+                : "Add your phone number so you can get back into this family after reinstalling FamKey or changing phones."
         ) {
-            switch viewModel.isSignedInWithApple {
+            switch viewModel.isSignedIn {
             case .some(true):
-                Label("Signed in with Apple", systemImage: "checkmark.seal.fill")
+                Label(viewModel.phoneNumber ?? "Signed in", systemImage: "checkmark.seal.fill")
                     .foregroundStyle(Palette.text)
                     .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
             case .some(false):
-                AppleSignInButton(
-                    label: .continue,
-                    onCredential: { credential in Task { await viewModel.signInWithApple(credential) } },
-                    onError: { viewModel.appleSignInFailed($0) }
-                )
+                Button {
+                    phoneSheet = PhoneSheet(viewModel: viewModel.makePhoneLink(), isDeletion: false)
+                } label: {
+                    Label("Add phone number", systemImage: "phone.fill")
+                }
+                .buttonStyle(.primary)
                 .padding(.vertical, 12)
             case .none:
                 ProgressView()
@@ -239,6 +241,13 @@ struct ProfileView: View {
         }
         .padding(.top, 8)
     }
+}
+
+/// Which phone sheet is open: adding a number, or confirming deletion.
+private struct PhoneSheet: Identifiable {
+    let viewModel: PhoneSignInViewModel
+    let isDeletion: Bool
+    var id: UUID { viewModel.id }
 }
 
 #if DEBUG
