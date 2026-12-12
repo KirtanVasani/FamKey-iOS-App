@@ -6,8 +6,8 @@ import Foundation
 ///
 /// Layout:
 /// - inviteCodes/{code}:            householdId
-/// - households/{id}:               name, inviteCode, createdBy, createdAt
-/// - households/{id}/members/{uid}: displayName, role
+/// - households/{id}:               name, inviteCode, createdBy, createdAt, keyPlaces
+/// - households/{id}/members/{uid}: displayName, role, photo (small JPEG bytes, optional)
 /// - households/{id}/cars/{id}:     name, plate, photoURL, status, activeTripId, driverId, reservationSlots
 /// - households/{id}/keys/{id}:     carId, label, holderType ("place" | "member"), holderValue
 /// - households/{id}/trips/{id}:    carId, memberId, startedAt, endedAt (null while active), keyReturnedTo
@@ -20,13 +20,13 @@ enum FirestoreFields {
         guard let data = snapshot.data(),
               let name = data["name"] as? String,
               let inviteCode = data["inviteCode"] as? String else { return nil }
-        return Household(id: snapshot.documentID, name: name, inviteCode: inviteCode)
+        return Household(id: snapshot.documentID, name: name, inviteCode: inviteCode, keyPlaces: data["keyPlaces"] as? [String] ?? [])
     }
 
     static func member(_ snapshot: DocumentSnapshot, householdID: String) -> Member? {
         guard let data = snapshot.data(), let name = data["displayName"] as? String else { return nil }
         let role = MemberRole(rawValue: data["role"] as? String ?? "") ?? .member
-        return Member(id: snapshot.documentID, householdId: householdID, displayName: name, role: role)
+        return Member(id: snapshot.documentID, householdId: householdID, displayName: name, role: role, photo: data["photo"] as? Data)
     }
 
     // MARK: Cars

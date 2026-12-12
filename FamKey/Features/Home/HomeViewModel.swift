@@ -20,18 +20,28 @@ final class HomeViewModel {
 
     let member: Member
     let householdID: String
-    let keyPlaces: [String]
+    /// The family's key places as they saved them. See `keyPlaces` for what screens show.
+    private(set) var savedKeyPlaces: [String] = []
     private let services: AppServices
 
     private var cars: [Car]?
     private var keys: [CarKey] = []
     private var trips: [Trip] = []
 
-    init(member: Member, householdID: String, services: AppServices, keyPlaces: [String] = KeyPlaces.presets) {
+    init(member: Member, householdID: String, services: AppServices) {
         self.member = member
         self.householdID = householdID
         self.services = services
-        self.keyPlaces = keyPlaces
+    }
+
+    /// Where a key can be left: the family's places, plus any place a key still sits at.
+    var keyPlaces: [String] {
+        KeyPlaces.all(saved: savedKeyPlaces, keys: keys)
+    }
+
+    /// This person as the family sees them now (name and photo changes arrive live).
+    var me: Member {
+        members.first { $0.id == member.id } ?? member
     }
 
     // MARK: Live data
@@ -58,6 +68,11 @@ final class HomeViewModel {
                 do { for try await value in services.households.members(in: householdID) { await self.apply(members: value) } }
                 catch { await self.fail(error) }
             }
+            group.addTask {
+                // Key places are extra: if they can't load, the screens still work with places keys sit at.
+                do { for try await value in services.households.household(id: householdID) { await self.apply(household: value) } }
+                catch {}
+            }
         }
     }
 
@@ -72,7 +87,7 @@ final class HomeViewModel {
 
     /// Every key grouped by where it is, for the Keys tab.
     var keyGroups: [KeyGroup] {
-        KeyGroupBuilder.build(summaries: summaries, members: members, currentMemberID: member.id)
+        KeyGroupBuilder.build(summaries: summaries, members: members, currentMemberID: member.id, placeOrder: keyPlaces)
     }
 
     /// The car this person is driving right now, if any.
@@ -181,6 +196,7 @@ final class HomeViewModel {
     private func apply(keys: [CarKey]) { self.keys = keys; rebuild() }
     private func apply(trips: [Trip]) { self.trips = trips; rebuild() }
     private func apply(members: [Member]) { self.members = members; rebuild() }
+    private func apply(household: Household) { savedKeyPlaces = household.keyPlaces }
 
     private func fail(_ error: Error) {
         isLoading = false

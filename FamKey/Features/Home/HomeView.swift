@@ -114,9 +114,9 @@ struct HomeView: View {
     }
 
     private var header: some View {
-        ScreenHeader(title: "Garage", subtitle: subtitle) {
+        ScreenHeader(title: "Cars", subtitle: subtitle) {
             Button(action: onProfile) {
-                InitialsAvatar(name: viewModel.member.displayName, size: 44)
+                MemberAvatar(member: viewModel.me, size: 44)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Profile and settings")

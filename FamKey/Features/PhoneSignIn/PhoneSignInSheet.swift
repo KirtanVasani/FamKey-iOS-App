@@ -4,7 +4,7 @@ import SwiftUI
 struct PhoneSignInSheet: View {
     @Bindable var viewModel: PhoneSignInViewModel
     var title = "Sign in with your phone"
-    var message = "We'll text you a 6-digit code. Your number keeps your place in the family if you reinstall FamKey or get a new iPhone."
+    var message = "We'll text you a code. Your number keeps your place in the family if you reinstall FamKey or get a new iPhone."
     var verifyLabel = "Continue"
     var isDestructive = false
 
@@ -70,7 +70,7 @@ struct PhoneSignInSheet: View {
         }
         .onChange(of: viewModel.code) { _, code in
             // An autofilled code goes straight through: no extra tap.
-            if code.count == PhoneNumber.codeLength { Task { await viewModel.verify() } }
+            if code.count == viewModel.codeLength { Task { await viewModel.verify() } }
         }
         .onAppear {
             focusedField = viewModel.fixedNumber == nil ? .number : nil
@@ -105,12 +105,20 @@ struct PhoneSignInSheet: View {
             .font(.title3.weight(.semibold))
             .foregroundStyle(Palette.text)
             .padding(.top, 24)
+
+            if let hint = viewModel.numberHint {
+                Text(hint.text)
+                    .font(.footnote)
+                    .foregroundStyle(hint.isProblem ? Palette.destructive : Palette.textMuted)
+                    .padding(.top, 8)
+                    .accessibilityLabel(hint.isProblem ? "Problem: \(hint.text)" : hint.text)
+            }
         }
     }
 
     private var codeField: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("", text: $viewModel.code, prompt: Text("6-digit code").foregroundStyle(Palette.textFaint))
+            TextField("", text: $viewModel.code, prompt: Text("\(viewModel.codeLength)-digit code").foregroundStyle(Palette.textFaint))
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
                 .font(.system(.title2, design: .monospaced).weight(.semibold))

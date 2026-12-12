@@ -41,7 +41,9 @@ service cloud.firestore {
     match /households/{hid} {
       allow read: if isMember(hid);
       allow create: if signedIn() && request.resource.data.createdBy == uid();
-      allow update: if isAdmin(hid) && onlyChanges(['name']);
+      // Admins can rename the family and edit where its keys are kept.
+      allow update: if isAdmin(hid) && onlyChanges(['name', 'keyPlaces'])
+        && (!('keyPlaces' in request.resource.data) || (request.resource.data.keyPlaces is list && request.resource.data.keyPlaces.size() <= 50));
       // Only used when the last member deletes their account.
       allow delete: if isAdmin(hid);
 
@@ -56,8 +58,10 @@ service cloud.firestore {
             && !exists(householdPath(hid))
             && getAfter(householdPath(hid)).data.createdBy == uid())
         );
-        // You can rename yourself; admins can also change roles.
-        allow update: if isAdmin(hid) || (memberId == uid() && onlyChanges(['displayName']));
+        // You can change your own name and photo; admins can also change roles.
+        // Photos are small JPEGs stored right here, so they're capped at 300 KB.
+        allow update: if (isAdmin(hid) || (memberId == uid() && onlyChanges(['displayName', 'photo'])))
+          && (!('photo' in request.resource.data) || request.resource.data.photo.size() < 300000);
         allow delete: if memberId == uid() || isAdmin(hid);
       }
 

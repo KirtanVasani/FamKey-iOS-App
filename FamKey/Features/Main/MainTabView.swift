@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The four tabs: Garage, Keys, Bookings and Family. Your profile opens from the avatar on each tab.
+/// The four tabs: Cars, Keys, Reservations and Family. Your profile opens from the avatar on each tab.
 struct MainTabView: View {
     @State private var homeViewModel: HomeViewModel
     @State private var householdViewModel: HouseholdViewModel
-    @State private var bookingsViewModel: BookingsViewModel
+    @State private var reservationsViewModel: ReservationsViewModel
     @State private var connectionViewModel: ConnectionViewModel
     @State private var isShowingProfile = false
     @State private var isManagingCars = false
@@ -14,7 +14,7 @@ struct MainTabView: View {
         self.services = services
         _homeViewModel = State(initialValue: HomeViewModel(member: member, householdID: household.id, services: services))
         _householdViewModel = State(initialValue: HouseholdViewModel(household: household, member: member, services: services, session: session))
-        _bookingsViewModel = State(initialValue: BookingsViewModel(member: member, householdID: household.id, services: services))
+        _reservationsViewModel = State(initialValue: ReservationsViewModel(member: member, householdID: household.id, services: services))
         _connectionViewModel = State(initialValue: ConnectionViewModel(monitor: services.connection))
     }
 
@@ -25,13 +25,13 @@ struct MainTabView: View {
                 onProfile: { isShowingProfile = true },
                 onManageCars: { isManagingCars = true }
             )
-            .tabItem { Label("Garage", systemImage: "car.side.fill") }
+            .tabItem { Label("Cars", systemImage: "car.side.fill") }
 
             KeysView(viewModel: homeViewModel, onProfile: { isShowingProfile = true })
                 .tabItem { Label("Keys", systemImage: "key.fill") }
 
-            BookingsView(viewModel: bookingsViewModel)
-                .tabItem { Label("Bookings", systemImage: "calendar") }
+            ReservationsView(viewModel: reservationsViewModel)
+                .tabItem { Label("Reservations", systemImage: "calendar") }
 
             FamilyView(
                 viewModel: householdViewModel,

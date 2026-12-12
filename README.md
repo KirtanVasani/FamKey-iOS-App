@@ -32,8 +32,9 @@ The app picks its backend at launch:
    Sending real SMS may need the project on the Blaze (pay as you go) plan. For testing without SMS, add
    numbers with fixed codes under **Phone → Phone numbers for testing**.
 4. **Build → Firestore Database**: create the database (production mode, a region near you, e.g. `asia-south1`).
-5. In `.firebaserc`, replace `demo-famkey` with your project ID, then upload the security rules:
-   `firebase login` and `firebase deploy --only firestore:rules`.
+5. Upload the security rules (they decide who may read and write what). `.firebaserc` names the real
+   project `prod` (`famkey-ios-app`); the default stays the emulator's `demo-famkey`.
+   Run `firebase login` once, then `firebase deploy --only firestore --project prod`.
 6. In Xcode → FamKey target → Signing & Capabilities, pick your Team. A free Personal Team works:
    the app uses no capabilities that need the paid program.
 7. If you use a different Firebase project, update the URL scheme in `FamKey-Info.plist`:
@@ -61,7 +62,7 @@ Profile → Delete account (only shown for online families; Apple requires it fo
 The person must first return any car and leave their keys on a hook. Deleting removes their membership,
 their bookings, `users/{uid}` and the Firebase sign-in (people signed in with a phone number confirm with a
 fresh SMS code). If they are the last member, the whole family
-is deleted. After changing `firestore.rules`, deploy again with `firebase deploy --only firestore:rules`.
+is deleted. After changing `firestore.rules`, deploy again with `firebase deploy --only firestore --project prod`.
 
 ### Testing against the emulator (no real project needed)
 

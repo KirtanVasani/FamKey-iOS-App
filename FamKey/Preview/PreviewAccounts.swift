@@ -21,5 +21,11 @@ struct PreviewAccounts: AccountService {
     func deleteAccount(member: Member, verification: PhoneVerification?) async throws {
         if let failure { throw failure }
     }
+
+    func signOut() async throws {
+        if let failure { throw failure }
+    }
+
+    func sessionForCurrentAccount() async throws -> RestoredSession? { nil }
 }
 #endif

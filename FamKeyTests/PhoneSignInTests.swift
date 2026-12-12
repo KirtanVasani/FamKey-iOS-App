@@ -25,6 +25,36 @@ struct PhoneSignInTests {
         #expect(PhoneNumber.international(countryCode: "", number: "9876543210") == nil)
     }
 
+    @Test func indianNumbersNeedAllTenDigits() {
+        #expect(PhoneNumber.international(countryCode: "+91", number: "916799025") == nil, "9 digits is too short")
+        #expect(PhoneNumber.international(countryCode: "+91", number: "9167990251") == "+919167990251")
+        #expect(PhoneNumber.international(countryCode: "+91", number: "5167990251") == nil, "Indian mobiles start with 6-9")
+        #expect(PhoneNumber.problem(countryCode: "+91", number: "5167") == "Mobile numbers here start with 6, 7, 8 or 9.")
+        #expect(PhoneNumber.progress(countryCode: "+91", number: "9167990") == "7 of 10 digits")
+        #expect(PhoneNumber.progress(countryCode: "+91", number: "9167990251") == nil)
+    }
+
+    @Test func typingIsCleanedAsYouGo() {
+        #expect(PhoneNumber.cleanNumber("98765 43210 99", countryCode: "+91") == "9876543210", "Stops at 10 digits")
+        #expect(PhoneNumber.cleanNumber("+91 98765 43210", countryCode: "+91") == "9876543210", "Pasted with country code")
+        #expect(PhoneNumber.cleanNumber("098765 43210", countryCode: "+91") == "9876543210", "Leading 0 from dialling at home")
+        #expect(PhoneNumber.cleanNumber("abc-98", countryCode: "+91") == "98")
+        #expect(PhoneNumber.cleanCountryCode("091") == "+91")
+        #expect(PhoneNumber.cleanCountryCode("+12345") == "+123")
+        #expect(PhoneNumber.problem(countryCode: "+", number: "98") == "Enter a country code, like +91.")
+    }
+
+    @Test func sheetBlocksShortNumbers() {
+        let viewModel = PhoneSignInViewModel(accounts: FakeAccountService()) { _ in }
+        viewModel.number = "916799025"
+        #expect(!viewModel.canSendCode)
+        #expect(viewModel.numberHint?.text == "9 of 10 digits")
+        viewModel.number = "91679902512"
+        #expect(viewModel.number == "9167990251")
+        #expect(viewModel.canSendCode)
+        #expect(viewModel.numberHint?.text == nil)
+    }
+
     @Test func codesKeepSixDigits() {
         #expect(PhoneNumber.cleanCode("12 34-56") == "123456")
         #expect(PhoneNumber.cleanCode("1234567") == "123456")

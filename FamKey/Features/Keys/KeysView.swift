@@ -11,7 +11,7 @@ struct KeysView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader(title: "Keys", subtitle: subtitle) {
                         Button(action: onProfile) {
-                            InitialsAvatar(name: viewModel.member.displayName, size: 44)
+                            MemberAvatar(member: viewModel.me, size: 44)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Profile and settings")

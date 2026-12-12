@@ -100,7 +100,7 @@ final class ReserveViewModel: Identifiable {
             ? "your"
             : "\(members.first { $0.id == conflict.memberId }?.displayName ?? "someone")'s"
         let range = "\(conflict.startAt.formatted(date: .omitted, time: .shortened)) – \(conflict.endAt.formatted(date: .omitted, time: .shortened))"
-        return "Overlaps \(who) booking, \(range). Pick another time or car."
+        return "Overlaps \(who) reservation, \(range). Pick another time or car."
     }
 
     var isInPast: Bool { endAt <= now() }

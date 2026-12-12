@@ -26,7 +26,7 @@ struct InMemoryBackendTests {
         let state = await backend.snapshot()
         #expect(state.cars.first { $0.id == "car-city" }?.status == .inUse)
         #expect(state.keys.first { $0.id == "key-city-1" }?.holder == .member(id: DemoData.aunt.id))
-        #expect(state.keys.first { $0.id == "key-city-2" }?.holder == .place("10th floor hook"))
+        #expect(state.keys.first { $0.id == "key-city-2" }?.holder == .place("Office drawer"))
     }
 
     @Test func cannotTakeCarInService() async {
@@ -38,20 +38,20 @@ struct InMemoryBackendTests {
 
     @Test func returningMovesDriversKeysToChosenPlace() async throws {
         let backend = TestData.backend()
-        try await backend.returnCar(carID: "car-fortuner", by: DemoData.mom, keyLeftWith: .place("7th floor hook"))
+        try await backend.returnCar(carID: "car-fortuner", by: DemoData.mom, keyLeftWith: .place("Hall key hook"))
         let state = await backend.snapshot()
         #expect(state.activeTrip(forCar: "car-fortuner") == nil)
         #expect(state.cars.first { $0.id == "car-fortuner" }?.status == .available)
-        #expect(state.keys.first { $0.id == "key-fortuner-1" }?.holder == .place("7th floor hook"))
-        #expect(state.trips.first { $0.id == "trip-fortuner" }?.keyReturnedTo == "7th floor hook")
+        #expect(state.keys.first { $0.id == "key-fortuner-1" }?.holder == .place("Hall key hook"))
+        #expect(state.trips.first { $0.id == "trip-fortuner" }?.keyReturnedTo == "Hall key hook")
         // The spare that was already on a hook stays where it was.
-        #expect(state.keys.first { $0.id == "key-fortuner-2" }?.holder == .place("10th floor hook"))
+        #expect(state.keys.first { $0.id == "key-fortuner-2" }?.holder == .place("Office drawer"))
     }
 
     @Test func memberCannotReturnSomeoneElsesTrip() async {
         let backend = TestData.backend()
         await #expect(throws: FamKeyError.notYourTrip) {
-            try await backend.returnCar(carID: "car-fortuner", by: DemoData.aunt, keyLeftWith: .place("7th floor hook"))
+            try await backend.returnCar(carID: "car-fortuner", by: DemoData.aunt, keyLeftWith: .place("Hall key hook"))
         }
     }
 

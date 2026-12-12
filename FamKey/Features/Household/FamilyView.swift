@@ -16,7 +16,7 @@ struct FamilyView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     ScreenHeader(title: "Family", subtitle: subtitle) {
                         Button(action: onProfile) {
-                            InitialsAvatar(name: viewModel.member.displayName, size: 44)
+                            MemberAvatar(member: viewModel.member, size: 44)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Profile and settings")
@@ -105,8 +105,8 @@ struct FamilyView: View {
     private func memberRow(_ member: Member) -> some View {
         let car = carDriven(member.id)
         return HStack(spacing: 12) {
-            InitialsAvatar(
-                name: member.displayName,
+            MemberAvatar(
+                member: member,
                 size: 42,
                 tint: car == nil ? Palette.text : Palette.amber,
                 fill: car == nil ? Palette.surfaceRaised : Palette.amberSoft

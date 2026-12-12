@@ -86,7 +86,7 @@ struct HandOffSheet: View {
             onPick(.member(id: member.id))
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                InitialsAvatar(name: member.displayName, size: 46, tint: Palette.text, fill: Palette.surfaceRaised)
+                MemberAvatar(member: member, size: 46, tint: Palette.text, fill: Palette.surfaceRaised)
                 Spacer(minLength: 16)
                 Text(member.id == currentMemberID ? "You" : member.displayName)
                     .font(.headline)
@@ -111,7 +111,7 @@ struct HandOffSheet: View {
                 key: KeyLocation(key: CarKey(id: "k", carId: "c", label: "Main key", holder: .member(id: DemoData.dad.id)), holderName: "With you"),
                 carName: "Honda City",
                 recipients: [DemoData.mom, DemoData.uncle, DemoData.aunt],
-                places: KeyPlaces.presets,
+                places: DemoData.household.keyPlaces,
                 currentMemberID: DemoData.dad.id,
                 endsTrip: true,
                 onPick: { _ in }

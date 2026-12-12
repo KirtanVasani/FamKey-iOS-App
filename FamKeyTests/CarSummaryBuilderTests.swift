@@ -27,9 +27,9 @@ struct CarSummaryBuilderTests {
 
     @Test func keyLocationTextGroupsSamePlace() throws {
         let seltos = try #require(summaries().first { $0.id == "car-seltos" })
-        #expect(seltos.keyLocationText == "10th floor hook (2)")
+        #expect(seltos.keyLocationText == "Office drawer (2)")
         let fortuner = try #require(summaries().first { $0.id == "car-fortuner" })
-        #expect(fortuner.keyLocationText == "With Mom · 10th floor hook")
+        #expect(fortuner.keyLocationText == "With Mom · Office drawer")
     }
 
     @Test func keyHeldByCurrentPersonReadsWithYou() throws {

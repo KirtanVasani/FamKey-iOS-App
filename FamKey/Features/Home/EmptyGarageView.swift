@@ -18,7 +18,7 @@ struct EmptyGarageView: View {
                 .foregroundStyle(Palette.text)
                 .padding(.top, 18)
             Text(isAdmin
-                 ? "Add the family's cars and where their keys live. Everyone sees them the moment you save."
+                 ? "Two quick steps: add the places your family keeps keys (a hook, a drawer), then add each car and its keys. Everyone sees them the moment you save."
                  : "Ask an admin to add the family's cars. They'll show up here straight away.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.textMuted)
@@ -26,7 +26,7 @@ struct EmptyGarageView: View {
                 .padding(.top, 8)
             if isAdmin {
                 Button(action: onAddCar) {
-                    Label("Add first car", systemImage: "plus")
+                    Label("Set up cars & key places", systemImage: "plus")
                         .padding(.horizontal, 12)
                 }
                 .buttonStyle(PrimaryButtonStyle(height: 50))

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Seven day buttons. A dot marks days with bookings; tapping a day filters the list.
 struct WeekStripView: View {
-    @Bindable var viewModel: BookingsViewModel
+    @Bindable var viewModel: ReservationsViewModel
 
     var body: some View {
         HStack(spacing: 4) {
@@ -33,7 +33,7 @@ struct WeekStripView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
-                .accessibilityValue(viewModel.hasBookings(on: day) ? "Has bookings" : "")
+                .accessibilityValue(viewModel.hasBookings(on: day) ? "Has reservations" : "")
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }

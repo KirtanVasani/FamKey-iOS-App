@@ -1,12 +1,15 @@
 import Foundation
 import Observation
 
-/// Admin list of cars, with delete. Editing happens in `CarEditorViewModel`.
+/// Admin screen: the family's key places, and the list of cars. Editing a car happens in `CarEditorViewModel`.
 @Observable
 @MainActor
 final class ManageCarsViewModel {
     private(set) var cars: [Car] = []
     private(set) var keys: [CarKey] = []
+    private(set) var members: [Member] = []
+    /// Where this family keeps keys, in their order.
+    private(set) var places: [String] = []
     private(set) var isLoading = true
     private(set) var loadError: String?
     var alert: AlertMessage?
@@ -40,6 +43,20 @@ final class ManageCarsViewModel {
                     }
                 } catch { await self.fail(error) }
             }
+            group.addTask {
+                do {
+                    for try await value in services.households.household(id: householdID) {
+                        await self.apply(places: value.keyPlaces)
+                    }
+                } catch { await self.fail(error) }
+            }
+            group.addTask {
+                do {
+                    for try await value in services.households.members(in: householdID) {
+                        await self.apply(members: value)
+                    }
+                } catch {}
+            }
         }
     }
 
@@ -47,17 +64,75 @@ final class ManageCarsViewModel {
         keys.filter { $0.carId == car.id }.count
     }
 
+    /// How many keys sit at a place right now, shown next to it.
+    func keyCount(at place: String) -> Int {
+        keys.filter { $0.holder.placeName == place }.count
+    }
+
+    /// The family's places plus any place a key already sits at (for example from before places could be edited).
+    private var pickerPlaces: [String] {
+        KeyPlaces.all(saved: places, keys: keys)
+    }
+
     func addTapped() {
-        editor = CarEditorViewModel(householdID: householdID, existing: nil, existingKeys: [], services: services)
+        editor = CarEditorViewModel(householdID: householdID, existing: nil, existingKeys: [], services: services, places: pickerPlaces)
     }
 
     func editTapped(_ car: Car) {
+        let members = members
         editor = CarEditorViewModel(
             householdID: householdID,
             existing: car,
             existingKeys: keys.filter { $0.carId == car.id },
-            services: services
+            services: services,
+            places: pickerPlaces,
+            describe: { holder in
+                switch holder {
+                case .place(let name): return name
+                case .member(let id): return "With \(members.first { $0.id == id }?.displayName ?? "a family member")"
+                }
+            }
         )
+    }
+
+    // MARK: Key places
+
+    func addPlace(_ name: String) async {
+        guard let place = KeyPlaces.cleaned(name, existing: places) else {
+            if let problem = KeyPlaces.problem(with: name, existing: places) {
+                alert = AlertMessage(title: "Couldn't add the place", message: problem)
+            }
+            return
+        }
+        await savePlaces(places + [place])
+    }
+
+    /// Keys already at a removed place stay there and still show it, until someone moves them.
+    func removePlaces(at offsets: IndexSet) async {
+        var updated = places
+        updated.remove(atOffsets: offsets)
+        await savePlaces(updated)
+    }
+
+    func removePlace(_ place: String) async {
+        await savePlaces(places.filter { $0 != place })
+    }
+
+    func movePlaces(from source: IndexSet, to destination: Int) async {
+        var updated = places
+        updated.move(fromOffsets: source, toOffset: destination)
+        await savePlaces(updated)
+    }
+
+    private func savePlaces(_ updated: [String]) async {
+        let previous = places
+        places = updated
+        do {
+            try await services.households.updateKeyPlaces(updated, in: householdID)
+        } catch {
+            places = previous
+            alert = AlertMessage(title: "Couldn't save key places", error: error)
+        }
     }
 
     func delete(_ car: Car) async {
@@ -79,6 +154,14 @@ final class ManageCarsViewModel {
 
     private func apply(keys: [CarKey]) {
         self.keys = keys
+    }
+
+    private func apply(places: [String]) {
+        self.places = places
+    }
+
+    private func apply(members: [Member]) {
+        self.members = members
     }
 
     private func fail(_ error: Error) {

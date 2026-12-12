@@ -13,6 +13,8 @@ struct FailingRepositories: HouseholdRepository, CarRepository, KeyRepository, T
 
     func createHousehold(name: String, adminName: String) async throws -> (Household, Member) { throw Offline() }
     func joinHousehold(inviteCode: String, displayName: String) async throws -> (Household, Member) { throw Offline() }
+    func household(id householdID: String) -> AsyncThrowingStream<Household, Error> { failing() }
+    func updateKeyPlaces(_ places: [String], in householdID: String) async throws { throw Offline() }
     func members(in householdID: String) -> AsyncThrowingStream<[Member], Error> { failing() }
     func updateMember(_ member: Member) async throws { throw Offline() }
     func leaveHousehold(member: Member) async throws { throw Offline() }

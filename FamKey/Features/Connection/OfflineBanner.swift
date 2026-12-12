@@ -15,7 +15,7 @@ struct OfflineBanner: View {
 
 #if DEBUG
 #Preview {
-    OfflineBanner(text: "Offline since 9:41 AM. You're seeing the last update this phone got. Taking, returning and booking need a connection.")
+    OfflineBanner(text: "Offline since 9:41 AM. You're seeing the last update this phone got. Taking, returning and reserving need a connection.")
         .frame(maxHeight: .infinity, alignment: .top)
         .screenBackground()
         .preferredColorScheme(.dark)

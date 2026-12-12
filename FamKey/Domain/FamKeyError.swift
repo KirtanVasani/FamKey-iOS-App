@@ -25,6 +25,8 @@ enum FamKeyError: LocalizedError, Equatable, Sendable {
     case codeExpired
     case tooManyAttempts
     case smsNotEnabled
+    /// Something is missing in the Firebase console. The text says what, for whoever set up FamKey.
+    case firebaseSetupIncomplete(String)
     case returnCarBeforeDeleting
     case handOffKeysBeforeDeleting
 
@@ -74,6 +76,8 @@ enum FamKeyError: LocalizedError, Equatable, Sendable {
             return "That code has expired. Tap Resend code to get a new one."
         case .tooManyAttempts:
             return "Too many tries from this phone. Wait a while, then try again."
+        case .firebaseSetupIncomplete(let what):
+            return "FamKey's online setup isn't finished: \(what). Whoever set up FamKey needs to finish the Firebase setup."
         case .smsNotEnabled:
             return "Phone sign-in isn't switched on for this app yet. Ask the family admin to check the Firebase setup."
         case .returnCarBeforeDeleting:

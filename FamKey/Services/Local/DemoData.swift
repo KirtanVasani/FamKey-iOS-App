@@ -6,7 +6,9 @@ enum DemoData {
     static let householdID = "demo-household"
     static let inviteCode = "DEMO42"
 
-    static let household = Household(id: householdID, name: "Demo Family", inviteCode: inviteCode)
+    static let seventh = "Hall key hook"
+    static let tenth = "Office drawer"
+    static let household = Household(id: householdID, name: "Demo Family", inviteCode: inviteCode, keyPlaces: [seventh, tenth])
     static let dad = Member(id: "demo-dad", householdId: householdID, displayName: "Dad", role: .admin)
     static let mom = Member(id: "demo-mom", householdId: householdID, displayName: "Mom", role: .member)
     static let uncle = Member(id: "demo-uncle", householdId: householdID, displayName: "Uncle", role: .admin)
@@ -14,9 +16,6 @@ enum DemoData {
     static let cousin = Member(id: "demo-cousin", householdId: householdID, displayName: "Cousin", role: .member)
 
     static func state(now: Date = Date()) -> BackendState {
-        let seventh = KeyPlaces.presets[0]
-        let tenth = KeyPlaces.presets[1]
-
         func car(_ id: String, _ name: String, _ plate: String, _ status: CarStatus = .available) -> Car {
             Car(id: id, householdId: householdID, name: name, plate: plate, photoURL: nil, status: status)
         }

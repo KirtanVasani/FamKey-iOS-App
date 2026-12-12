@@ -1,12 +1,12 @@
 import Foundation
 
-/// Groups keys by where they are: preset hooks first, then other places, then people. Pure function.
+/// Groups keys by where they are: the family's places in their order, then other places, then people. Pure function.
 enum KeyGroupBuilder {
     static func build(
         summaries: [CarSummary],
         members: [Member],
         currentMemberID: String,
-        placeOrder: [String] = KeyPlaces.presets
+        placeOrder: [String] = []
     ) -> [KeyGroup] {
         var places: [String: [KeyGroup.Item]] = [:]
         var people: [String: [KeyGroup.Item]] = [:]

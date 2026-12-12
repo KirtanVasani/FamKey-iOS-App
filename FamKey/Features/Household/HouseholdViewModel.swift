@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Observation
 
 @Observable
@@ -75,6 +76,31 @@ final class HouseholdViewModel {
         }
     }
 
+    private(set) var isSavingPhoto = false
+
+    /// Shrinks the photo and saves it on this person, so the whole family sees it. Nil removes it.
+    func setPhoto(_ image: UIImage?) async {
+        var updated = member
+        if let image {
+            guard let data = AvatarImage.prepared(from: image) else {
+                alert = AlertMessage(title: "Couldn't use that photo", message: "Try a different photo.")
+                return
+            }
+            updated.photo = data
+        } else {
+            updated.photo = nil
+        }
+        isSavingPhoto = true
+        defer { isSavingPhoto = false }
+        do {
+            try await services.households.updateMember(updated)
+            member = updated
+            session.update(member: updated)
+        } catch {
+            alert = AlertMessage(title: "Couldn't save your photo", error: error)
+        }
+    }
+
     func saveName() async {
         guard canSaveName else { return }
         var updated = member
@@ -113,6 +139,22 @@ final class HouseholdViewModel {
     private func deleteAccount(verification: PhoneVerification?) async throws {
         try await services.accounts.deleteAccount(member: member, verification: verification)
         session.signOut()
+    }
+
+    /// Signed-in accounts get back in with their phone number; others need the invite code.
+    var logOutMessage: String {
+        isSignedIn == true
+            ? "Sign in again with your phone number to come back to \(household.name)."
+            : "You'll need the invite code \(household.inviteCode) to come back to \(household.name)."
+    }
+
+    func logOut() async {
+        do {
+            try await services.accounts.signOut()
+            session.signOut()
+        } catch {
+            alert = AlertMessage(title: "Couldn't log out", error: error)
+        }
     }
 
     func leave() async {

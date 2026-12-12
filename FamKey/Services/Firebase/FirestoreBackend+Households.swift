@@ -64,6 +64,40 @@ extension FirestoreBackend: HouseholdRepository {
         }
     }
 
+    func household(id householdID: String) -> AsyncThrowingStream<Household, Error> {
+        AsyncThrowingStream { continuation in
+            let holder = ListenerHolder()
+            let task = Task {
+                do {
+                    _ = try await self.currentUserID()
+                } catch {
+                    continuation.finish(throwing: error)
+                    return
+                }
+                let registration = self.household(householdID).addSnapshotListener { snapshot, error in
+                    if let error {
+                        continuation.finish(throwing: Self.friendly(error))
+                    } else if let snapshot, let household = FirestoreFields.household(snapshot) {
+                        continuation.yield(household)
+                    }
+                }
+                holder.set(registration)
+            }
+            continuation.onTermination = { _ in
+                task.cancel()
+                holder.remove()
+            }
+        }
+    }
+
+    func updateKeyPlaces(_ places: [String], in householdID: String) async throws {
+        do {
+            try await household(householdID).updateData(["keyPlaces": places])
+        } catch {
+            throw Self.friendly(error)
+        }
+    }
+
     func members(in householdID: String) -> AsyncThrowingStream<[Member], Error> {
         listen({ self.members(householdID) }) { documents in
             documents
@@ -74,7 +108,10 @@ extension FirestoreBackend: HouseholdRepository {
 
     func updateMember(_ member: Member) async throws {
         do {
-            try await members(member.householdId).document(member.id).updateData(["displayName": member.displayName])
+            try await members(member.householdId).document(member.id).updateData([
+                "displayName": member.displayName,
+                "photo": member.photo ?? FieldValue.delete(),
+            ])
         } catch {
             throw Self.friendly(error)
         }

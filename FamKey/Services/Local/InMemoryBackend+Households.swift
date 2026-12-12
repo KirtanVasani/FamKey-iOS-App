@@ -27,6 +27,32 @@ extension InMemoryBackend: HouseholdRepository {
         }
     }
 
+    nonisolated func household(id householdID: String) -> AsyncThrowingStream<Household, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    for try await household in observe({ $0.households.first { $0.id == householdID } }) {
+                        guard let household else { throw FamKeyError.householdNotFound }
+                        continuation.yield(household)
+                    }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    func updateKeyPlaces(_ places: [String], in householdID: String) async throws {
+        try mutate { state, _ in
+            guard let index = state.households.firstIndex(where: { $0.id == householdID }) else {
+                throw FamKeyError.householdNotFound
+            }
+            state.households[index].keyPlaces = places
+        }
+    }
+
     nonisolated func members(in householdID: String) -> AsyncThrowingStream<[Member], Error> {
         observe { state in
             state.members

@@ -22,6 +22,12 @@ struct ReturnCarSheet: View {
                 } else {
                     choices
                 }
+                if places.isEmpty && !isPickingPerson {
+                    Text("No key places yet. An admin can add them under Cars & Key Places, for example \"Hall hook\".")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text("One tap returns the car.")
                     .font(.footnote)
                     .foregroundStyle(Palette.textMuted)
@@ -90,7 +96,7 @@ struct ReturnCarSheet: View {
                     onPlace(.member(id: person.id))
                 } label: {
                     HStack(spacing: 12) {
-                        InitialsAvatar(name: person.displayName, size: 40)
+                        MemberAvatar(member: person, size: 40)
                         Text(person.displayName)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Palette.text)
@@ -112,11 +118,11 @@ struct ReturnCarSheet: View {
 
 #if DEBUG
 #Preview {
-    Text("Garage")
+    Text("Cars")
         .sheet(isPresented: .constant(true)) {
             ReturnCarSheet(
                 carName: "Honda City",
-                places: KeyPlaces.presets,
+                places: DemoData.household.keyPlaces,
                 people: [DemoData.mom, DemoData.uncle],
                 onPlace: { _ in },
                 onKeepKey: {}

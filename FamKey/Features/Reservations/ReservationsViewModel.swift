@@ -4,7 +4,7 @@ import Observation
 /// Upcoming reservations for every car in the family, live.
 @Observable
 @MainActor
-final class BookingsViewModel {
+final class ReservationsViewModel {
     private(set) var cars: [Car] = []
     private(set) var members: [Member] = []
     private(set) var isLoading = true
@@ -85,7 +85,7 @@ final class BookingsViewModel {
         do {
             try await services.reservations.cancelReservation(id: item.id, in: householdID)
         } catch {
-            alert = AlertMessage(title: "Couldn't cancel the booking", error: error)
+            alert = AlertMessage(title: "Couldn't cancel the reservation", error: error)
         }
     }
 

@@ -167,7 +167,7 @@ struct ReserveView: View {
             .foregroundStyle(Palette.textMuted)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(viewModel.bookedSegments.isEmpty ? "No other bookings on this day" : "\(viewModel.bookedSegments.count) other bookings on this day")
+        .accessibilityLabel(viewModel.bookedSegments.isEmpty ? "No other reservations on this day" : "\(viewModel.bookedSegments.count) other reservations on this day")
     }
 
     private var notePicker: some View {

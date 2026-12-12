@@ -20,7 +20,7 @@ final class ConnectionViewModel {
     var bannerText: String? {
         guard isOffline else { return nil }
         let time = offlineSince.map { " since \($0.formatted(date: .omitted, time: .shortened))" } ?? ""
-        return "Offline\(time). You're seeing the last update this phone got. Taking, returning and booking need a connection."
+        return "Offline\(time). You're seeing the last update this phone got. Taking, returning and reserving need a connection."
     }
 
     /// Runs until the calling task is cancelled.

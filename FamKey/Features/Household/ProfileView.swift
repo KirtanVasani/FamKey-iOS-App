@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// Your name, your phone sign-in, admin tools and leaving the family. Opened from your avatar.
@@ -7,6 +8,11 @@ struct ProfileView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var isConfirmingLeave = false
+    @State private var isConfirmingLogOut = false
+    @State private var isChoosingPhoto = false
+    @State private var isShowingLibrary = false
+    @State private var isShowingCamera = false
+    @State private var libraryItem: PhotosPickerItem?
     @State private var isConfirmingDelete = false
     @State private var phoneSheet: PhoneSheet?
     @FocusState private var isNameFocused: Bool
@@ -23,6 +29,7 @@ struct ProfileView: View {
                     if viewModel.isAdmin {
                         householdSection
                     }
+                    logOutSection
                     leaveSection
                     if viewModel.showsAccountSection {
                         deleteSection
@@ -42,6 +49,44 @@ struct ProfileView: View {
                 }
             }
             .task { await viewModel.loadAccount() }
+            .confirmationDialog("Profile photo", isPresented: $isChoosingPhoto, titleVisibility: .visible) {
+                Button("Choose from Library") { isShowingLibrary = true }
+                if CameraPicker.isAvailable {
+                    Button("Take Photo") { isShowingCamera = true }
+                }
+                if viewModel.member.photo != nil {
+                    Button("Remove Photo", role: .destructive) {
+                        Task { await viewModel.setPhoto(nil) }
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .photosPicker(isPresented: $isShowingLibrary, selection: $libraryItem, matching: .images)
+            .onChange(of: libraryItem) { _, item in
+                guard let item else { return }
+                libraryItem = nil
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                        await viewModel.setPhoto(image)
+                    }
+                }
+            }
+            .fullScreenCover(isPresented: $isShowingCamera) {
+                CameraPicker { image in Task { await viewModel.setPhoto(image) } }
+                    .ignoresSafeArea()
+            }
+            .confirmationDialog(
+                "Log out of FamKey?",
+                isPresented: $isConfirmingLogOut,
+                titleVisibility: .visible
+            ) {
+                Button("Log Out", role: .destructive) {
+                    Task { await viewModel.logOut() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(viewModel.logOutMessage)
+            }
             .confirmationDialog(
                 "Leave \(viewModel.household.name)?",
                 isPresented: $isConfirmingLeave,
@@ -105,7 +150,29 @@ struct ProfileView: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            InitialsAvatar(name: viewModel.member.displayName, size: 60)
+            Button {
+                isChoosingPhoto = true
+            } label: {
+                ZStack(alignment: .bottomTrailing) {
+                    MemberAvatar(member: viewModel.member, size: 72)
+                        .overlay {
+                            if viewModel.isSavingPhoto {
+                                ProgressView()
+                                    .frame(width: 72, height: 72)
+                                    .background(.black.opacity(0.5), in: Circle())
+                            }
+                        }
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Palette.onAccent)
+                        .frame(width: 26, height: 26)
+                        .background(Palette.accent, in: Circle())
+                        .overlay(Circle().stroke(Palette.background, lineWidth: 2))
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(viewModel.isSavingPhoto)
+            .accessibilityLabel(viewModel.member.photo == nil ? "Add profile photo" : "Change profile photo")
             VStack(alignment: .leading, spacing: 2) {
                 Text(viewModel.member.displayName)
                     .font(.title2.weight(.bold))
@@ -148,7 +215,7 @@ struct ProfileView: View {
         ) {
             switch viewModel.isSignedIn {
             case .some(true):
-                Label(viewModel.phoneNumber ?? "Signed in", systemImage: "checkmark.seal.fill")
+                Label(viewModel.phoneNumber.map(PhoneNumber.displayed) ?? "Signed in", systemImage: "checkmark.seal.fill")
                     .foregroundStyle(Palette.text)
                     .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
             case .some(false):
@@ -167,7 +234,7 @@ struct ProfileView: View {
     }
 
     private var householdSection: some View {
-        group(title: "Household", footer: "Add, edit and remove cars and their keys.") {
+        group(title: "Household", footer: "Add the places your family keeps keys, then each car and its keys.") {
             NavigationLink {
                 ManageCarsView(viewModel: ManageCarsViewModel(
                     householdID: viewModel.household.id,
@@ -176,7 +243,7 @@ struct ProfileView: View {
                 ))
             } label: {
                 HStack {
-                    Label("Manage cars", systemImage: "car.2.fill")
+                    Label("Cars & key places", systemImage: "car.2.fill")
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Image(systemName: "chevron.right")
@@ -185,6 +252,21 @@ struct ProfileView: View {
                 }
                 .frame(minHeight: 50)
                 .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var logOutSection: some View {
+        group(title: "Session", footer: "Your family, cars and keys stay as they are.") {
+            Button {
+                isConfirmingLogOut = true
+            } label: {
+                Label("Log out", systemImage: "rectangle.portrait.and.arrow.right")
+                    .fontWeight(.medium)
+                    .foregroundStyle(Palette.text)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
@@ -208,7 +290,7 @@ struct ProfileView: View {
         }
     }
 
-    static let deleteMessage = "This removes your name, your bookings and your sign-in from FamKey. If you're the last person in the family, its cars, keys and history are deleted too. This can't be undone."
+    static let deleteMessage = "This removes your name, your reservations and your sign-in from FamKey. If you're the last person in the family, its cars, keys and history are deleted too. This can't be undone."
 
     private var deleteSection: some View {
         group(title: "Account deletion", footer: "Return any car you're using and leave your keys on a hook first.") {

@@ -9,12 +9,12 @@ struct KeyGroupBuilderTests {
             cars: state.cars, keys: state.keys, activeTrips: state.trips,
             members: state.members, currentMemberID: member.id
         )
-        return KeyGroupBuilder.build(summaries: summaries, members: state.members, currentMemberID: member.id)
+        return KeyGroupBuilder.build(summaries: summaries, members: state.members, currentMemberID: member.id, placeOrder: DemoData.household.keyPlaces)
     }
 
     @Test func hooksComeFirstInPresetOrderThenPeople() {
         let titles = groups(for: DemoData.dad).map(\.title)
-        #expect(titles == ["7th floor hook", "10th floor hook", "Mom", "Uncle"])
+        #expect(titles == ["Hall key hook", "Office drawer", "Mom", "Uncle"])
     }
 
     @Test func eachKeyAppearsOnce() {
@@ -24,7 +24,7 @@ struct KeyGroupBuilderTests {
     }
 
     @Test func spareKeysAreMarked() throws {
-        let tenth = try #require(groups(for: DemoData.dad).first { $0.title == "10th floor hook" })
+        let tenth = try #require(groups(for: DemoData.dad).first { $0.title == "Office drawer" })
         let citySpare = try #require(tenth.items.first { $0.keyID == "key-city-2" })
         #expect(citySpare.isSpare)
         let seltosMain = try #require(tenth.items.first { $0.keyID == "key-seltos-1" })
@@ -33,6 +33,6 @@ struct KeyGroupBuilderTests {
 
     @Test func currentPersonIsCalledYouAndListedFirstAmongPeople() {
         let titles = groups(for: DemoData.mom).map(\.title)
-        #expect(titles == ["7th floor hook", "10th floor hook", "You", "Uncle"])
+        #expect(titles == ["Hall key hook", "Office drawer", "You", "Uncle"])
     }
 }

@@ -44,7 +44,7 @@ struct ReserveViewModelTests {
         model.endTime = time(20, on: day)
 
         #expect(model.conflict?.id == "r1")
-        #expect(model.conflictText?.contains("Mom's booking") == true)
+        #expect(model.conflictText?.contains("Mom's reservation") == true)
         #expect(!model.canSave)
 
         model.endTime = time(18, on: day)

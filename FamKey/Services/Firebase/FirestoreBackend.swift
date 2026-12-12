@@ -2,6 +2,9 @@ import FirebaseAuth
 import FirebaseCore
 import FirebaseFirestore
 import Foundation
+import OSLog
+
+private let logger = Logger(subsystem: "com.kirtanvasani.FamKey", category: "Firebase")
 
 /// The shared backend: Firebase Auth for identity and Firestore for data.
 /// Each repository protocol is implemented in its own extension file.
@@ -99,19 +102,32 @@ final class FirestoreBackend: @unchecked Sendable {
 
     // MARK: Errors
 
-    /// Maps Firebase errors to messages family members understand.
+    /// Maps Firebase errors to messages family members understand. The full error goes to the
+    /// Xcode console (and Console.app) under the "Firebase" category, so nothing is lost.
     static func friendly(_ error: Error) -> Error {
         if error is FamKeyError { return error }
         let nsError = error as NSError
+        logger.error("Firebase error \(nsError.domain, privacy: .public) \(nsError.code, privacy: .public): \(String(describing: nsError), privacy: .public)")
+        // Server reasons like CONFIGURATION_NOT_FOUND are buried in the error's details.
+        let details = String(describing: nsError) + String(describing: nsError.userInfo)
+
         if nsError.domain == FirestoreErrorDomain, let code = FirestoreErrorCode.Code(rawValue: nsError.code) {
             switch code {
             case .unavailable, .deadlineExceeded: return FamKeyError.offline
+            case .notFound where details.contains("database"):
+                return FamKeyError.firebaseSetupIncomplete("the Firestore database hasn't been created")
+            case .permissionDenied where details.contains("API has not been used") || details.contains("on the service"):
+                return FamKeyError.firebaseSetupIncomplete("Cloud Firestore isn't switched on")
             case .permissionDenied, .unauthenticated: return FamKeyError.noAccess
             case .notFound: return FamKeyError.notFound
             default: return error
             }
         }
         if nsError.domain == AuthErrorDomain, let code = AuthErrorCode(rawValue: nsError.code) {
+            if details.contains("CONFIGURATION_NOT_FOUND") {
+                return FamKeyError.firebaseSetupIncomplete("Authentication hasn't been started in the Firebase console")
+            }
+            if details.contains("BILLING_NOT_ENABLED") { return FamKeyError.smsNotEnabled }
             switch code {
             case .networkError: return FamKeyError.offline
             case .invalidPhoneNumber, .missingPhoneNumber: return FamKeyError.invalidPhoneNumber
@@ -119,8 +135,9 @@ final class FirestoreBackend: @unchecked Sendable {
             case .sessionExpired: return FamKeyError.codeExpired
             case .tooManyRequests, .quotaExceeded: return FamKeyError.tooManyAttempts
             case .credentialAlreadyInUse: return FamKeyError.phoneNumberInUse
-            // Phone sign-in is off in the Firebase console, or the project has no billing for SMS.
-            case .operationNotAllowed: return FamKeyError.smsNotEnabled
+            // A sign-in method that is switched off in the Firebase console.
+            case .operationNotAllowed, .adminRestrictedOperation:
+                return FamKeyError.firebaseSetupIncomplete("a sign-in method (Anonymous or Phone) is switched off")
             default: return error
             }
         }
@@ -129,7 +146,7 @@ final class FirestoreBackend: @unchecked Sendable {
 }
 
 /// Holds a listener registration that is created after an async sign-in check.
-private final class ListenerHolder: @unchecked Sendable {
+final class ListenerHolder: @unchecked Sendable {
     private let lock = NSLock()
     private var registration: ListenerRegistration?
     private var isRemoved = false

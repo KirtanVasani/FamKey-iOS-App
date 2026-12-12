@@ -10,6 +10,8 @@ actor FakeAccountService: AccountService {
     private(set) var verifications: [PhoneVerification] = []
     private(set) var householdIDs: [String?] = []
     private(set) var deletions: [(memberID: String, verification: PhoneVerification?)] = []
+    private(set) var signOutCount = 0
+    var currentSession: RestoredSession?
 
     init(phoneNumber: String? = nil, result: Result<RestoredSession?, Error> = .success(nil), sendFailure: Error? = nil) {
         self.phoneNumber = phoneNumber
@@ -38,4 +40,13 @@ actor FakeAccountService: AccountService {
     func deleteAccount(member: Member, verification: PhoneVerification?) async throws {
         deletions.append((member.id, verification))
     }
+
+    func signOut() async throws {
+        signOutCount += 1
+        phoneNumber = nil
+    }
+
+    func setCurrentSession(_ session: RestoredSession?) { currentSession = session }
+
+    func sessionForCurrentAccount() async throws -> RestoredSession? { currentSession }
 }

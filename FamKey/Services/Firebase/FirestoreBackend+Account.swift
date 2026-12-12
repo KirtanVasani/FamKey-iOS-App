@@ -55,6 +55,23 @@ extension FirestoreBackend: AccountService {
         }
     }
 
+    func signOut() async throws {
+        do {
+            try auth.signOut()
+        } catch {
+            throw Self.friendly(error)
+        }
+    }
+
+    func sessionForCurrentAccount() async throws -> RestoredSession? {
+        guard let uid = auth.currentUser?.uid else { return nil }
+        do {
+            return try await restoredSession(for: uid)
+        } catch {
+            throw Self.friendly(error)
+        }
+    }
+
     /// The family this account belongs to, if it is still a member.
     private func restoredSession(for uid: String) async throws -> RestoredSession? {
         guard let householdID = try await userDocument(uid).getDocument().data()?["householdId"] as? String else {

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Upcoming reservations for all cars, with a week strip to jump to a day.
-struct BookingsView: View {
-    @Bindable var viewModel: BookingsViewModel
+struct ReservationsView: View {
+    @Bindable var viewModel: ReservationsViewModel
     var startsObserving = true
 
     @State private var pendingCancel: BookingItem?
@@ -11,7 +11,7 @@ struct BookingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    ScreenHeader(title: "Bookings", subtitle: Date().formatted(.dateTime.month(.wide))) {
+                    ScreenHeader(title: "Reservations", subtitle: Date().formatted(.dateTime.month(.wide))) {
                         Button {
                             viewModel.newBookingTapped()
                         } label: {
@@ -19,7 +19,7 @@ struct BookingsView: View {
                         }
                         .buttonStyle(.circleProminent)
                         .disabled(viewModel.cars.isEmpty)
-                        .accessibilityLabel("New booking")
+                        .accessibilityLabel("New reservation")
                     }
 
                     WeekStripView(viewModel: viewModel)
@@ -42,12 +42,12 @@ struct BookingsView: View {
             ReserveView(viewModel: form)
         }
         .confirmationDialog(
-            "Cancel this booking?",
+            "Cancel this reservation?",
             isPresented: Binding(get: { pendingCancel != nil }, set: { if !$0 { pendingCancel = nil } }),
             titleVisibility: .visible,
             presenting: pendingCancel
         ) { item in
-            Button("Cancel Booking", role: .destructive) {
+            Button("Cancel Reservation", role: .destructive) {
                 Task { await viewModel.cancel(item) }
             }
             Button("Keep It", role: .cancel) {}
@@ -79,7 +79,7 @@ struct BookingsView: View {
                     .font(.largeTitle)
                     .foregroundStyle(Palette.textFaint)
                     .accessibilityHidden(true)
-                Text(viewModel.selectedDay == nil ? "No bookings coming up" : "Nothing booked that day")
+                Text(viewModel.selectedDay == nil ? "No reservations coming up" : "Nothing reserved that day")
                     .font(.headline)
                     .foregroundStyle(Palette.text)
                 Text("Reserve a car so the family knows you need it.")
@@ -97,7 +97,7 @@ struct BookingsView: View {
                         BookingRowView(item: item)
                             .contextMenu {
                                 if viewModel.canCancel(item) {
-                                    Button("Cancel Booking", systemImage: "xmark.circle", role: .destructive) {
+                                    Button("Cancel Reservation", systemImage: "xmark.circle", role: .destructive) {
                                         pendingCancel = item
                                     }
                                 }
@@ -118,6 +118,6 @@ struct BookingsView: View {
 
 #if DEBUG
 #Preview {
-    BookingsView(viewModel: BookingsViewModel(member: DemoData.dad, householdID: DemoData.householdID, services: PreviewSupport.services()))
+    ReservationsView(viewModel: ReservationsViewModel(member: DemoData.dad, householdID: DemoData.householdID, services: PreviewSupport.services()))
 }
 #endif

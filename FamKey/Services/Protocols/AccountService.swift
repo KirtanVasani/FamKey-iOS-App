@@ -18,7 +18,10 @@ protocol AccountService: Sendable {
     /// The phone number this account is tied to, in international format (+919876543210), or nil.
     func signedInPhoneNumber() async -> String?
 
-    /// Sends a 6-digit code by SMS.
+    /// How many digits the code has. Firebase SMS codes have 6.
+    var codeLength: Int { get }
+
+    /// Sends a code by SMS.
     /// - Parameter phoneNumber: International format, for example +919876543210.
     /// - Returns: The verification ID to pass back with the code.
     func sendCode(to phoneNumber: String) async throws -> String
@@ -35,4 +38,14 @@ protocol AccountService: Sendable {
     /// - Parameter verification: A fresh SMS code. Required when the account is tied to a phone number.
     /// - Throws: `returnCarBeforeDeleting` or `handOffKeysBeforeDeleting` while the person still has a car or key.
     func deleteAccount(member: Member, verification: PhoneVerification?) async throws
+
+    /// Signs out on this phone. The family and its data stay; signing in again with the same number brings them back.
+    func signOut() async throws
+
+    /// The family the account on this phone belongs to, if it is still a member.
+    func sessionForCurrentAccount() async throws -> RestoredSession?
+}
+
+extension AccountService {
+    var codeLength: Int { PhoneNumber.codeLength }
 }

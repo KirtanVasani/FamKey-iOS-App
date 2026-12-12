@@ -8,6 +8,9 @@ import Foundation
 /// 2. `GoogleService-Info.plist` in the app → your real Firebase project.
 /// 3. Otherwise → on-device only, so the app still runs before Firebase is set up.
 enum FirebaseSetup {
+    /// TEMPORARY: sign in with the code 0000 instead of a real SMS. See `BypassOTPAccountService`.
+    static let usesOTPBypass = true
+
     static func makeServices(arguments: [String] = ProcessInfo.processInfo.arguments) -> AppServices {
         if arguments.contains("-useLocalBackend") {
             return .local(InMemoryBackend.persistent())
@@ -18,7 +21,11 @@ enum FirebaseSetup {
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()
             if let app = FirebaseApp.app() {
-                return .firestore(FirestoreBackend(app: app), mode: .firebase)
+                var services = AppServices.firestore(FirestoreBackend(app: app), mode: .firebase)
+                if usesOTPBypass {
+                    services.accounts = BypassOTPAccountService(wrapping: services.accounts)
+                }
+                return services
             }
         }
         return .local(InMemoryBackend.persistent())

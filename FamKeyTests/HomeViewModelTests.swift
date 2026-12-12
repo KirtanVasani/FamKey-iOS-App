@@ -62,7 +62,7 @@ struct HomeViewModelTests {
         let fortuner = try #require(viewModel.summary(for: "car-fortuner"))
         #expect(viewModel.action(for: fortuner) == .giveBack)
 
-        await viewModel.returnCar(fortuner, keyLeftWith: .place("7th floor hook"))
+        await viewModel.returnCar(fortuner, keyLeftWith: .place("Hall key hook"))
 
         #expect(await waitUntil { viewModel.summary(for: "car-fortuner")?.status == .available })
         #expect(viewModel.successCount == 1)

@@ -17,4 +17,9 @@ struct LocalAccountService: AccountService {
     func deleteAccount(member: Member, verification: PhoneVerification?) async throws {
         try await backend?.deleteAccountData(member: member)
     }
+
+    /// Nothing to sign out of: the family stays on this phone and can be joined again with its code.
+    func signOut() async throws {}
+
+    func sessionForCurrentAccount() async throws -> RestoredSession? { nil }
 }
