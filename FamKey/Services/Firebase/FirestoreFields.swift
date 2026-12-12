@@ -39,7 +39,11 @@ enum FirestoreFields {
             name: name,
             plate: data["plate"] as? String ?? "",
             photoURL: (data["photoURL"] as? String).flatMap(URL.init(string:)),
-            status: CarStatus(rawValue: data["status"] as? String ?? "") ?? .available
+            status: CarStatus(rawValue: data["status"] as? String ?? "") ?? .available,
+            kind: VehicleKind(rawValue: data["kind"] as? String ?? "") ?? .car,
+            make: data["make"] as? String ?? "",
+            model: data["model"] as? String ?? "",
+            nickname: data["nickname"] as? String ?? ""
         )
     }
 
@@ -49,6 +53,10 @@ enum FirestoreFields {
             "plate": car.plate,
             "photoURL": car.photoURL?.absoluteString ?? NSNull(),
             "status": car.status.rawValue,
+            "kind": car.kind.rawValue,
+            "make": car.make,
+            "model": car.model,
+            "nickname": car.nickname,
             "activeTripId": NSNull(),
             "driverId": NSNull(),
             "reservationSlots": [String: Any](),

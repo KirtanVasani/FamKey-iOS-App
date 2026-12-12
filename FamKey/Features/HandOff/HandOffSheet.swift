@@ -105,7 +105,7 @@ struct HandOffSheet: View {
 
 #if DEBUG
 #Preview {
-    Text("Car")
+    Text("Vehicle")
         .sheet(isPresented: .constant(true)) {
             HandOffSheet(
                 key: KeyLocation(key: CarKey(id: "k", carId: "c", label: "Main key", holder: .member(id: DemoData.dad.id)), holderName: "With you"),

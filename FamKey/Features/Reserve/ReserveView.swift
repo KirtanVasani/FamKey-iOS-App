@@ -24,7 +24,7 @@ struct ReserveView: View {
             }
             .scrollIndicators(.hidden)
             .screenBackground()
-            .navigationTitle("Reserve a car")
+            .navigationTitle("Reserve a vehicle")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Palette.background, for: .navigationBar)
             .toolbar {
@@ -73,7 +73,7 @@ struct ReserveView: View {
 
     private var carPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Car")
+            SectionLabel("Vehicle")
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(viewModel.cars) { car in

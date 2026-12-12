@@ -56,9 +56,29 @@ struct KeyPlacesAndKindTests {
         #expect(viewModel.alert?.message == "That place is already on the list.")
 
         await viewModel.movePlaces(from: [1], to: 0)
-        await viewModel.removePlaces(at: [1])
+        await viewModel.removePlace("Hook by the door")
         let saved = await backend.snapshot().households.first?.keyPlaces
         #expect(saved == ["Office drawer"])
+    }
+
+    @MainActor
+    @Test func renamingAPlaceMovesItsKeys() async throws {
+        let backend = TestData.backend()
+        let viewModel = ManageCarsViewModel(householdID: DemoData.householdID, member: DemoData.dad, services: .local(backend))
+        let observing = Task { await viewModel.observe() }
+        defer { observing.cancel() }
+        while viewModel.places.isEmpty || viewModel.keys.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        let before = viewModel.keyCount(at: DemoData.seventh)
+
+        await viewModel.renamePlace(DemoData.seventh, to: "Door hook")
+
+        #expect(viewModel.places.first == "Door hook")
+        let keys = await backend.snapshot().keys
+        #expect(keys.filter { $0.holder.placeName == "Door hook" }.count == before)
+        #expect(!keys.contains { $0.holder.placeName == DemoData.seventh })
+
+        await viewModel.renamePlace("Door hook", to: DemoData.tenth)
+        #expect(viewModel.alert?.message == "That place is already on the list.")
     }
 
     // MARK: Main and spare keys
@@ -80,7 +100,8 @@ struct KeyPlacesAndKindTests {
 
     @Test func keysNeedAPlaceBeforeSaving() {
         let viewModel = CarEditorViewModel(householdID: "h", existing: nil, existingKeys: [], services: .local(TestData.backend()), places: [])
-        viewModel.name = "Swift"
+        viewModel.make = "Maruti"
+        viewModel.model = "Swift"
         #expect(viewModel.missingPlace)
         #expect(!viewModel.canSave)
     }
@@ -101,7 +122,8 @@ struct KeyPlacesAndKindTests {
         let backend = InMemoryBackend(fileURL: nil)
         let (household, _) = try await backend.createHousehold(name: "New", adminName: "Me")
         let viewModel = CarEditorViewModel(householdID: household.id, existing: nil, existingKeys: [], services: .local(backend), places: ["Hook"])
-        viewModel.name = "Swift"
+        viewModel.make = "Maruti"
+        viewModel.model = "Swift"
         viewModel.addKey()
         viewModel.addKey()
         viewModel.keys[0].kind = .spare
@@ -112,6 +134,44 @@ struct KeyPlacesAndKindTests {
         let labels = await backend.snapshot().keys.map(\.label).sorted()
         #expect(labels == ["Main key", "Spare key", "Spare key 2"])
         #expect(viewModel.didSave)
+    }
+}
+
+@MainActor
+struct VehicleEditorTests {
+    @Test func companyAndModelAreBothNeeded() {
+        let viewModel = CarEditorViewModel(householdID: "h", existing: nil, existingKeys: [], services: .local(TestData.backend()), places: ["Hook"])
+        viewModel.make = "Honda"
+        #expect(!viewModel.canSave)
+        viewModel.model = "Activa 6G"
+        #expect(viewModel.canSave)
+        #expect(viewModel.displayName == "Honda Activa 6G")
+        viewModel.nickname = "Dad's Activa"
+        #expect(viewModel.displayName == "Dad's Activa")
+    }
+
+    @Test func savesTypeCompanyAndModel() async throws {
+        let backend = InMemoryBackend(fileURL: nil)
+        let (household, _) = try await backend.createHousehold(name: "New", adminName: "Me")
+        let viewModel = CarEditorViewModel(householdID: household.id, existing: nil, existingKeys: [], services: .local(backend), places: ["Hook"])
+        viewModel.kind = .scooter
+        viewModel.make = " Honda "
+        viewModel.model = "Activa 6G"
+
+        await viewModel.save()
+
+        let saved = try #require(await backend.snapshot().cars.first)
+        #expect(saved.kind == .scooter)
+        #expect(saved.make == "Honda")
+        #expect(saved.model == "Activa 6G")
+        #expect(saved.name == "Honda Activa 6G")
+    }
+
+    @Test func olderVehiclesKeepTheirNameAsNickname() {
+        let old = Car(id: "c", householdId: "h", name: "Hyundai Creta", plate: "", photoURL: nil, status: .available)
+        let viewModel = CarEditorViewModel(householdID: "h", existing: old, existingKeys: [], services: .local(TestData.backend()), places: [])
+        #expect(viewModel.nickname == "Hyundai Creta")
+        #expect(viewModel.displayName == "Hyundai Creta")
     }
 }
 

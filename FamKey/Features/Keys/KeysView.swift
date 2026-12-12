@@ -24,7 +24,7 @@ struct KeysView: View {
                             .tint(Palette.accent)
                             .frame(maxWidth: .infinity, minHeight: 200)
                     } else if groups.isEmpty {
-                        Text("No keys yet. Keys appear here once an admin adds a car.")
+                        Text("No keys yet. Keys appear here once an admin adds a vehicle.")
                             .font(.subheadline)
                             .foregroundStyle(Palette.textMuted)
                             .padding(.top, 24)

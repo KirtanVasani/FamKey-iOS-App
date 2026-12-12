@@ -23,12 +23,12 @@ struct ReturnCarSheet: View {
                     choices
                 }
                 if places.isEmpty && !isPickingPerson {
-                    Text("No key places yet. An admin can add them under Cars & Key Places, for example \"Hall hook\".")
+                    Text("No key places yet. An admin can add them under Vehicles & Key Places, for example \"Hall hook\".")
                         .font(.footnote)
                         .foregroundStyle(Palette.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("One tap returns the car.")
+                Text("One tap returns it.")
                     .font(.footnote)
                     .foregroundStyle(Palette.textMuted)
                     .frame(maxWidth: .infinity)
@@ -77,7 +77,7 @@ struct ReturnCarSheet: View {
                     onPlace(.place(place))
                 }
             }
-            BigChoiceButton(title: "Still with me", subtitle: "car is parked", systemImage: "person.fill") {
+            BigChoiceButton(title: "Still with me", subtitle: "it's parked", systemImage: "person.fill") {
                 onKeepKey()
             }
             if !people.isEmpty {
@@ -118,7 +118,7 @@ struct ReturnCarSheet: View {
 
 #if DEBUG
 #Preview {
-    Text("Cars")
+    Text("Vehicles")
         .sheet(isPresented: .constant(true)) {
             ReturnCarSheet(
                 carName: "Honda City",

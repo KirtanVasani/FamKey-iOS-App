@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Add or edit a car. Each physical key gets its own card: main or spare, and where it's kept.
+/// Add or edit a vehicle: its type, company and model. Each physical key gets its own card: main or spare, and where it's kept.
 struct CarEditorView: View {
     @Bindable var viewModel: CarEditorViewModel
     @Environment(\.dismiss) private var dismiss
@@ -12,13 +12,41 @@ struct CarEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Car") {
-                    TextField("Name, e.g. Honda City", text: $viewModel.name)
-                        .textInputAutocapitalization(.words)
-                    TextField("Number plate", text: $viewModel.plate)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
+                Section {
+                    kindPicker
+                } header: {
+                    Text("Type")
+                }
+
+                Section {
+                    LabeledContent("Company") {
+                        TextField(viewModel.kind.examples.company, text: $viewModel.make)
+                            .textInputAutocapitalization(.words)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Model") {
+                        TextField(viewModel.kind.examples.model, text: $viewModel.model)
+                            .textInputAutocapitalization(.words)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Number plate") {
+                        TextField("Optional", text: $viewModel.plate)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("Nickname") {
+                        TextField("Optional, e.g. Dad's \(viewModel.kind.examples.model)", text: $viewModel.nickname)
+                            .textInputAutocapitalization(.words)
+                            .multilineTextAlignment(.trailing)
+                    }
                     Toggle("In service", isOn: $viewModel.isInService)
+                } header: {
+                    Text("Details")
+                } footer: {
+                    if !viewModel.displayName.isEmpty {
+                        Text("Your family will see it as \u{201C}\(viewModel.displayName)\u{201D}.")
+                    }
                 }
 
                 ForEach($viewModel.keys) { $key in
@@ -48,7 +76,7 @@ struct CarEditorView: View {
                         Label("Add another key", systemImage: "plus.circle.fill")
                     }
                 } footer: {
-                    Text("Add one key for each physical key, including duplicates. The main key is the one used every day; the rest are spares. A car needs at least one key.")
+                    Text("Add one key for each physical key, including duplicates. The main key is the one used every day; the rest are spares. A vehicle needs at least one key.")
                 }
 
                 if !viewModel.isNew {
@@ -56,7 +84,7 @@ struct CarEditorView: View {
                         Button(role: .destructive) {
                             isConfirmingDelete = true
                         } label: {
-                            Label("Delete Car", systemImage: "trash")
+                            Label("Delete Vehicle", systemImage: "trash")
                                 .foregroundStyle(Palette.destructive)
                         }
                         .disabled(viewModel.isSaving)
@@ -78,11 +106,11 @@ struct CarEditorView: View {
                 }
             }
             .confirmationDialog(
-                "Delete \(viewModel.name.isEmpty ? "this car" : viewModel.name)?",
+                "Delete \(viewModel.displayName.isEmpty ? "this vehicle" : viewModel.displayName)?",
                 isPresented: $isConfirmingDelete,
                 titleVisibility: .visible
             ) {
-                Button("Delete Car", role: .destructive) {
+                Button("Delete Vehicle", role: .destructive) {
                     Task { await viewModel.deleteCar() }
                 }
                 Button("Cancel", role: .cancel) {}
@@ -122,6 +150,35 @@ struct CarEditorView: View {
         }
         .tint(Palette.accent)
         .interactiveDismissDisabled(viewModel.isSaving)
+    }
+
+    /// Big tappable tiles: car, scooter, motorcycle, bicycle, other.
+    private var kindPicker: some View {
+        HStack(spacing: 8) {
+            ForEach(VehicleKind.allCases) { kind in
+                let selected = viewModel.kind == kind
+                Button {
+                    viewModel.kind = kind
+                } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: kind.symbol)
+                            .font(.title3)
+                            .frame(height: 26)
+                        Text(kind.title)
+                            .font(.caption2.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .foregroundStyle(selected ? Palette.onAccent : Palette.text)
+                    .background(selected ? Palette.accent : Palette.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(kind.title)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .listRowInsets(EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10))
     }
 
     private func keyHeader(_ key: KeyDraft) -> some View {

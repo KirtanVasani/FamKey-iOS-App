@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The car's photo when it has one, otherwise a car symbol on a dark tile.
+/// The vehicle's photo when it has one, otherwise its type's symbol on a dark tile.
 struct CarIcon: View {
     let status: CarStatus
+    var kind: VehicleKind = .car
     var photoURL: URL?
     var size: CGFloat = 48
     /// Stretch to the full width, for the big photo at the top of a car's page.
@@ -29,7 +30,7 @@ struct CarIcon: View {
     }
 
     private var symbol: some View {
-        Image(systemName: "car.side.fill")
+        Image(systemName: kind.symbol)
             .font(.system(size: size * 0.42))
             .foregroundStyle(status.tint.opacity(0.9))
     }

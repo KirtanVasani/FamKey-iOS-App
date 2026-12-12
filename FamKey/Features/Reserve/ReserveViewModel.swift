@@ -100,7 +100,7 @@ final class ReserveViewModel: Identifiable {
             ? "your"
             : "\(members.first { $0.id == conflict.memberId }?.displayName ?? "someone")'s"
         let range = "\(conflict.startAt.formatted(date: .omitted, time: .shortened)) – \(conflict.endAt.formatted(date: .omitted, time: .shortened))"
-        return "Overlaps \(who) reservation, \(range). Pick another time or car."
+        return "Overlaps \(who) reservation, \(range). Pick another time or vehicle."
     }
 
     var isInPast: Bool { endAt <= now() }
@@ -109,7 +109,7 @@ final class ReserveViewModel: Identifiable {
         !selectedCarID.isEmpty && conflict == nil && !isInPast && !isSaving && selectedCar?.status != .inService
     }
 
-    var saveTitle: String { "Reserve \(selectedCar?.name ?? "car")" }
+    var saveTitle: String { "Reserve \(selectedCar?.name ?? "vehicle")" }
 
     /// Bookings for the chosen car on the chosen day, for the timeline bar.
     var bookedSegments: [Segment] {
@@ -146,7 +146,7 @@ final class ReserveViewModel: Identifiable {
             try await services.reservations.reserve(draft, in: householdID)
             didSave = true
         } catch {
-            alert = AlertMessage(title: "Couldn't reserve \(selectedCar?.name ?? "the car")", error: error)
+            alert = AlertMessage(title: "Couldn't reserve \(selectedCar?.name ?? "the vehicle")", error: error)
         }
     }
 

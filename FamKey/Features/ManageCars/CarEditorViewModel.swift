@@ -1,12 +1,17 @@
 import Foundation
 import Observation
 
-/// Add or edit a car and its keys (admins only).
+/// Add or edit a vehicle and its keys (admins only).
 @Observable
 @MainActor
 final class CarEditorViewModel: Identifiable {
     let id = UUID()
-    var name: String
+    var kind: VehicleKind
+    /// Company, e.g. "Honda".
+    var make: String
+    var model: String
+    /// Optional; shown instead of "Company Model" when set.
+    var nickname: String
     var plate: String
     var isInService: Bool
     var keys: [KeyDraft]
@@ -34,7 +39,15 @@ final class CarEditorViewModel: Identifiable {
         self.existingKeys = existingKeys
         self.services = services
         self.places = places
-        name = existing?.name ?? ""
+        kind = existing?.kind ?? .car
+        make = existing?.make ?? ""
+        model = existing?.model ?? ""
+        // Vehicles added before company and model existed keep their old name as the nickname.
+        if let existing, existing.make.isEmpty, existing.model.isEmpty {
+            nickname = existing.name
+        } else {
+            nickname = existing?.nickname ?? ""
+        }
         plate = existing?.plate ?? ""
         isInService = existing?.status == .inService
         if existing == nil {
@@ -47,7 +60,12 @@ final class CarEditorViewModel: Identifiable {
     }
 
     var isNew: Bool { existing == nil }
-    var title: String { isNew ? "New Car" : "Edit Car" }
+    var title: String { isNew ? "New Vehicle" : "Edit Vehicle" }
+
+    /// What the family will see, e.g. "Honda Activa 6G".
+    var displayName: String {
+        Car.displayName(make: make, model: model, nickname: nickname)
+    }
 
     /// "Key 1", "Key 2": stable headings while the kind can still change.
     func heading(for key: KeyDraft) -> String {
@@ -58,7 +76,7 @@ final class CarEditorViewModel: Identifiable {
     var missingPlace: Bool { keys.contains { $0.isNew && $0.place.isEmpty } }
 
     var canSave: Bool {
-        !trimmed(name).isEmpty && !keys.isEmpty && !missingPlace && !isSaving
+        !trimmed(make).isEmpty && !trimmed(model).isEmpty && !keys.isEmpty && !missingPlace && !isSaving
     }
 
     func addKey() {
@@ -101,7 +119,7 @@ final class CarEditorViewModel: Identifiable {
             }
             didSave = true
         } catch {
-            alert = AlertMessage(title: "Couldn't save the car", error: error)
+            alert = AlertMessage(title: "Couldn't save the vehicle", error: error)
         }
     }
 
@@ -127,10 +145,14 @@ final class CarEditorViewModel: Identifiable {
         let car = Car(
             id: carID,
             householdId: householdID,
-            name: trimmed(name),
+            name: displayName,
             plate: trimmed(plate).uppercased(),
             photoURL: nil,
-            status: isInService ? .inService : .available
+            status: isInService ? .inService : .available,
+            kind: kind,
+            make: trimmed(make),
+            model: trimmed(model),
+            nickname: trimmed(nickname)
         )
         let labels = labels
         let newKeys = keys.map { CarKey(id: $0.id, carId: carID, label: labels[$0.id] ?? $0.kind.title, holder: .place($0.place)) }
@@ -139,7 +161,11 @@ final class CarEditorViewModel: Identifiable {
 
     private func update(_ existing: Car) async throws {
         var car = existing
-        car.name = trimmed(name)
+        car.name = displayName
+        car.kind = kind
+        car.make = trimmed(make)
+        car.model = trimmed(model)
+        car.nickname = trimmed(nickname)
         car.plate = trimmed(plate).uppercased()
         if isInService {
             car.status = .inService

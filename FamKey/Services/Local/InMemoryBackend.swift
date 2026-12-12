@@ -3,7 +3,7 @@ import Foundation
 /// A backend that lives on this iPhone only. It stands in for Firebase/CloudKit until that choice is made.
 ///
 /// It is an `actor`, so only one change runs at a time. That gives the same guarantee a Firestore
-/// transaction gives: two "Take car" taps can never both succeed.
+/// transaction gives: two "Take" taps can never both succeed.
 actor InMemoryBackend {
     private var state: BackendState
     private let fileURL: URL?

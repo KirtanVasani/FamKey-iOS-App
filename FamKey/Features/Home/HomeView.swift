@@ -80,7 +80,7 @@ struct HomeView: View {
     private var content: some View {
         if let error = viewModel.loadError, viewModel.summaries.isEmpty {
             ContentUnavailableView {
-                Label("Can't load cars", systemImage: "wifi.exclamationmark")
+                Label("Can't load vehicles", systemImage: "wifi.exclamationmark")
             } description: {
                 Text(error)
             } actions: {
@@ -89,7 +89,7 @@ struct HomeView: View {
             }
             .foregroundStyle(Palette.text)
         } else if viewModel.isLoading {
-            ProgressView("Loading cars…")
+            ProgressView("Loading vehicles…")
                 .tint(Palette.accent)
                 .foregroundStyle(Palette.textMuted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -114,7 +114,7 @@ struct HomeView: View {
     }
 
     private var header: some View {
-        ScreenHeader(title: "Cars", subtitle: subtitle) {
+        ScreenHeader(title: "Vehicles", subtitle: subtitle) {
             Button(action: onProfile) {
                 MemberAvatar(member: viewModel.me, size: 44)
             }
@@ -132,7 +132,7 @@ struct HomeView: View {
 
     private var carsHeader: some View {
         HStack {
-            Text("All cars")
+            Text("All vehicles")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.text)
                 .accessibilityAddTraits(.isHeader)

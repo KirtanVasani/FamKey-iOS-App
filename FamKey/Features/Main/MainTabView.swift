@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The four tabs: Cars, Keys, Reservations and Family. Your profile opens from the avatar on each tab.
+/// The four tabs: Vehicles, Keys, Reservations and Family. Your profile opens from the avatar on each tab.
 struct MainTabView: View {
     @State private var homeViewModel: HomeViewModel
     @State private var householdViewModel: HouseholdViewModel
@@ -25,7 +25,7 @@ struct MainTabView: View {
                 onProfile: { isShowingProfile = true },
                 onManageCars: { isManagingCars = true }
             )
-            .tabItem { Label("Cars", systemImage: "car.side.fill") }
+            .tabItem { Label("Vehicles", systemImage: "car.side.fill") }
 
             KeysView(viewModel: homeViewModel, onProfile: { isShowingProfile = true })
                 .tabItem { Label("Keys", systemImage: "key.fill") }

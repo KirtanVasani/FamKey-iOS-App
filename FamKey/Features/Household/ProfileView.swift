@@ -186,7 +186,7 @@ struct ProfileView: View {
     }
 
     private var nameSection: some View {
-        group(title: "Your name", footer: "Shown to your family when you take a car or hold a key.") {
+        group(title: "Your name", footer: "Shown to your family when you take a vehicle or hold a key.") {
             HStack {
                 TextField("Your name", text: $viewModel.displayName)
                     .textContentType(.givenName)
@@ -234,7 +234,7 @@ struct ProfileView: View {
     }
 
     private var householdSection: some View {
-        group(title: "Household", footer: "Add the places your family keeps keys, then each car and its keys.") {
+        group(title: "Household", footer: "Add the places your family keeps keys, then each vehicle and its keys.") {
             NavigationLink {
                 ManageCarsView(viewModel: ManageCarsViewModel(
                     householdID: viewModel.household.id,
@@ -243,7 +243,7 @@ struct ProfileView: View {
                 ))
             } label: {
                 HStack {
-                    Label("Cars & key places", systemImage: "car.2.fill")
+                    Label("Vehicles & key places", systemImage: "car.2.fill")
                         .foregroundStyle(Palette.text)
                     Spacer()
                     Image(systemName: "chevron.right")
@@ -258,7 +258,7 @@ struct ProfileView: View {
     }
 
     private var logOutSection: some View {
-        group(title: "Session", footer: "Your family, cars and keys stay as they are.") {
+        group(title: "Session", footer: "Your family, vehicles and keys stay as they are.") {
             Button {
                 isConfirmingLogOut = true
             } label: {
@@ -290,10 +290,10 @@ struct ProfileView: View {
         }
     }
 
-    static let deleteMessage = "This removes your name, your reservations and your sign-in from FamKey. If you're the last person in the family, its cars, keys and history are deleted too. This can't be undone."
+    static let deleteMessage = "This removes your name, your reservations and your sign-in from FamKey. If you're the last person in the family, its vehicles, keys and history are deleted too. This can't be undone."
 
     private var deleteSection: some View {
-        group(title: "Account deletion", footer: "Return any car you're using and leave your keys on a hook first.") {
+        group(title: "Account deletion", footer: "Return anything you're using and leave your keys on a hook first.") {
             Button {
                 isConfirmingDelete = true
             } label: {

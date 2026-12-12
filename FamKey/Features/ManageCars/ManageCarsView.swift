@@ -2,8 +2,10 @@ import SwiftUI
 
 struct ManageCarsView: View {
     @State private var viewModel: ManageCarsViewModel
-    @State private var carPendingDelete: Car?
     @State private var placePendingDelete: String?
+    /// The place being renamed, while the "Rename place" prompt is open.
+    @State private var placeBeingRenamed: String?
+    @State private var renamedPlaceName = ""
     @State private var isAddingPlace = false
     @State private var newPlaceName = ""
 
@@ -14,36 +16,20 @@ struct ManageCarsView: View {
     var body: some View {
         content
             .screenBackground()
-            .navigationTitle("Cars & Key Places")
+            .navigationTitle("Vehicles & Key Places")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         viewModel.addTapped()
                     } label: {
-                        Label("Add Car", systemImage: "plus")
+                        Label("Add Vehicle", systemImage: "plus")
                     }
                 }
             }
             .task { await viewModel.observe() }
             .sheet(item: $viewModel.editor) { editor in
                 CarEditorView(viewModel: editor)
-            }
-            .confirmationDialog(
-                "Remove \(carPendingDelete?.name ?? "car")?",
-                isPresented: Binding(
-                    get: { carPendingDelete != nil },
-                    set: { if !$0 { carPendingDelete = nil } }
-                ),
-                titleVisibility: .visible,
-                presenting: carPendingDelete
-            ) { car in
-                Button("Remove Car", role: .destructive) {
-                    Task { await viewModel.delete(car) }
-                }
-                Button("Cancel", role: .cancel) {}
-            } message: { _ in
-                Text("Its keys and reservations are removed too. This can't be undone.")
             }
             .confirmationDialog(
                 "Remove \(placePendingDelete ?? "place")?",
@@ -61,8 +47,23 @@ struct ManageCarsView: View {
             } message: { place in
                 let count = viewModel.keyCount(at: place)
                 Text(count == 0
-                     ? "It won't be offered when returning a car any more."
+                     ? "It won't be offered when returning a vehicle any more."
                      : "It won't be offered any more. The \(count == 1 ? "key" : "\(count) keys") there stay until someone moves them.")
+            }
+            .alert("Rename place", isPresented: Binding(
+                get: { placeBeingRenamed != nil },
+                set: { if !$0 { placeBeingRenamed = nil } }
+            )) {
+                TextField("Place name", text: $renamedPlaceName)
+                    .textInputAutocapitalization(.sentences)
+                Button("Save") {
+                    let old = placeBeingRenamed ?? ""
+                    let name = renamedPlaceName
+                    Task { await viewModel.renamePlace(old, to: name) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Keys kept there move to the new name.")
             }
             .alert("New place", isPresented: $isAddingPlace) {
                 TextField("e.g. Hook by the door", text: $newPlaceName)
@@ -94,7 +95,7 @@ struct ManageCarsView: View {
         if viewModel.isLoading {
             ProgressView()
         } else if let error = viewModel.loadError {
-            ContentUnavailableView("Can't Load Cars", systemImage: "exclamationmark.triangle", description: Text(error))
+            ContentUnavailableView("Can't Load Vehicles", systemImage: "exclamationmark.triangle", description: Text(error))
         } else {
             List {
                 placesSection
@@ -110,10 +111,23 @@ struct ManageCarsView: View {
         Section {
             ForEach(viewModel.places, id: \.self) { place in
                 HStack(spacing: 12) {
-                    Image(systemName: "mappin.circle.fill")
-                        .foregroundStyle(Palette.accent)
-                    Text(place)
-                    Spacer()
+                    Button {
+                        renamedPlaceName = place
+                        placeBeingRenamed = place
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "mappin.circle.fill")
+                                .foregroundStyle(Palette.accent)
+                            Text(place)
+                                .foregroundStyle(Palette.text)
+                            Spacer()
+                            Image(systemName: "pencil")
+                                .foregroundStyle(Palette.textMuted)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Rename \(place)")
                     let count = viewModel.keyCount(at: place)
                     if count > 0 {
                         Text(count == 1 ? "1 key" : "\(count) keys")
@@ -132,7 +146,6 @@ struct ManageCarsView: View {
                     .accessibilityLabel("Remove \(place)")
                 }
             }
-            .onDelete { offsets in Task { await viewModel.removePlaces(at: offsets) } }
             .onMove { source, destination in Task { await viewModel.movePlaces(from: source, to: destination) } }
 
             Button {
@@ -145,15 +158,15 @@ struct ManageCarsView: View {
             Text("Where keys are kept")
         } footer: {
             Text(viewModel.places.isEmpty
-                 ? "Start here: add the spots where your family leaves keys, like a hook by the door or a drawer. You'll pick from them when adding keys and returning a car."
-                 : "Shown when someone returns a car or hands off a key. Removing a place doesn't move keys already there.")
+                 ? "Start here: add the spots where your family leaves keys, like a hook by the door or a drawer. You'll pick from them when adding keys and returning a vehicle."
+                 : "Tap a place to rename it. Shown when someone returns a vehicle or hands off a key.")
         }
     }
 
     private var carsSection: some View {
         Section {
             if viewModel.cars.isEmpty {
-                Text("No cars yet. Add each family car and its keys.")
+                Text("No vehicles yet. Add each car, scooter or bike and its keys.")
                     .foregroundStyle(.secondary)
             }
             ForEach(viewModel.cars) { car in
@@ -161,7 +174,7 @@ struct ManageCarsView: View {
                     viewModel.editTapped(car)
                 } label: {
                     HStack(spacing: 12) {
-                        CarIcon(status: car.status, photoURL: car.photoURL, size: 40)
+                        CarIcon(status: car.status, kind: car.kind, photoURL: car.photoURL, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(car.name).foregroundStyle(.primary)
                             Text(subtitle(for: car))
@@ -174,22 +187,17 @@ struct ManageCarsView: View {
                             .foregroundStyle(.tertiary)
                     }
                 }
-                .swipeActions {
-                    Button("Remove", role: .destructive) {
-                        carPendingDelete = car
-                    }
-                }
             }
             Button {
                 viewModel.addTapped()
             } label: {
-                Label("Add a car", systemImage: "plus.circle.fill")
+                Label("Add a vehicle", systemImage: "plus.circle.fill")
             }
         } header: {
-            Text("Cars")
+            Text("Vehicles")
         } footer: {
             if !viewModel.cars.isEmpty {
-                Text("Open a car to change its keys or delete it.")
+                Text("Tap a vehicle to edit it, change its keys or delete it.")
             }
         }
     }

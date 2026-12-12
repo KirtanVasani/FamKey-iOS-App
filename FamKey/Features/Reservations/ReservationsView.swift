@@ -82,7 +82,7 @@ struct ReservationsView: View {
                 Text(viewModel.selectedDay == nil ? "No reservations coming up" : "Nothing reserved that day")
                     .font(.headline)
                     .foregroundStyle(Palette.text)
-                Text("Reserve a car so the family knows you need it.")
+                Text("Reserve a vehicle so the family knows you need it.")
                     .font(.subheadline)
                     .foregroundStyle(Palette.textMuted)
                     .multilineTextAlignment(.center)

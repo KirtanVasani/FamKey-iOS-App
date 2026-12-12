@@ -45,7 +45,7 @@ struct BigChoiceButton: View {
 #Preview {
     HStack {
         BigChoiceButton(title: "7th floor", subtitle: "hook", systemImage: "building.2", highlighted: true) {}
-        BigChoiceButton(title: "Still with me", subtitle: "car is parked", systemImage: "person.fill") {}
+        BigChoiceButton(title: "Still with me", subtitle: "it's parked", systemImage: "person.fill") {}
     }
     .padding()
     .screenBackground()

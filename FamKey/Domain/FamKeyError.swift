@@ -33,23 +33,23 @@ enum FamKeyError: LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .carAlreadyInUse(let name):
-            return "\(name) just took this car."
+            return "\(name) just took this vehicle."
         case .alreadyUsingCar:
-            return "You're already using this car."
+            return "You're already using this vehicle."
         case .carInService:
-            return "This car is in service right now."
+            return "This vehicle is in service right now."
         case .carNotInUse:
-            return "This car isn't in use, so there's nothing to return."
+            return "This vehicle isn't in use, so there's nothing to return."
         case .carInUseCannotDelete:
-            return "Someone is using this car. Remove it after it's returned."
+            return "Someone is using this vehicle. Remove it after it's returned."
         case .notYourTrip:
-            return "Someone else is using this car. Only they or an admin can return it."
+            return "Someone else is using this vehicle. Only they or an admin can return it."
         case .keyNotHeldByYou:
             return "Only the person holding this key (or an admin) can hand it off."
         case .keyAlreadyThere:
             return "The key is already there."
         case .reservationOverlaps:
-            return "This car is already reserved for part of that time."
+            return "This vehicle is already reserved for part of that time."
         case .invalidReservationRange:
             return "The reservation must end after it starts."
         case .householdNotFound:
@@ -81,7 +81,7 @@ enum FamKeyError: LocalizedError, Equatable, Sendable {
         case .smsNotEnabled:
             return "Phone sign-in isn't switched on for this app yet. Ask the family admin to check the Firebase setup."
         case .returnCarBeforeDeleting:
-            return "You're still using a car. Return it before deleting your account."
+            return "You're still using a vehicle. Return it before deleting your account."
         case .handOffKeysBeforeDeleting:
             return "You're still holding a key. Leave it on a hook or hand it to someone before deleting your account."
         }

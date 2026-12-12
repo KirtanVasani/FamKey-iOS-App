@@ -13,20 +13,20 @@ struct EmptyGarageView: View {
                 .frame(width: 72, height: 72)
                 .card(radius: 22)
                 .accessibilityHidden(true)
-            Text("No cars yet")
+            Text("No vehicles yet")
                 .font(.title3.weight(.bold))
                 .foregroundStyle(Palette.text)
                 .padding(.top, 18)
             Text(isAdmin
-                 ? "Two quick steps: add the places your family keeps keys (a hook, a drawer), then add each car and its keys. Everyone sees them the moment you save."
-                 : "Ask an admin to add the family's cars. They'll show up here straight away.")
+                 ? "Two quick steps: add the places your family keeps keys (a hook, a drawer), then add each vehicle and its keys. Everyone sees them the moment you save."
+                 : "Ask an admin to add the family's vehicles. They'll show up here straight away.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.textMuted)
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
             if isAdmin {
                 Button(action: onAddCar) {
-                    Label("Set up cars & key places", systemImage: "plus")
+                    Label("Set up vehicles & key places", systemImage: "plus")
                         .padding(.horizontal, 12)
                 }
                 .buttonStyle(PrimaryButtonStyle(height: 50))

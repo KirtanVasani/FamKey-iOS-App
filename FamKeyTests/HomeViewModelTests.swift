@@ -25,7 +25,7 @@ struct HomeViewModelTests {
 
         await viewModel.take(fortuner, key: nil)
 
-        #expect(viewModel.alert?.message == "Mom just took this car.")
+        #expect(viewModel.alert?.message == "Mom just took this vehicle.")
     }
 
     @Test func keysInDifferentPlacesAskWhichKey() async throws {

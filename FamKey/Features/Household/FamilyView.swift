@@ -121,7 +121,7 @@ struct FamilyView: View {
                             .foregroundStyle(Palette.textMuted)
                     }
                 }
-                Text(car.map { "Driving the \($0.car.name)" } ?? "No car right now")
+                Text(car.map { "Using the \($0.car.name)" } ?? "Nothing taken right now")
                     .font(.subheadline)
                     .foregroundStyle(car == nil ? Palette.textMuted : Palette.amber)
             }

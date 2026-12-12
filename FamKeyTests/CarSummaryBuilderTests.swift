@@ -9,7 +9,7 @@ struct CarSummaryBuilderTests {
     }
 
     @Test func sortsCarsByName() {
-        #expect(summaries().map(\.car.name) == ["Honda City", "Hyundai Creta", "Kia Seltos", "Maruti Swift", "Toyota Fortuner"])
+        #expect(summaries().map(\.car.name) == ["Honda Activa", "Honda City", "Hyundai Creta", "Maruti Swift", "Toyota Fortuner"])
     }
 
     @Test func carWithActiveTripIsInUseByDriver() throws {

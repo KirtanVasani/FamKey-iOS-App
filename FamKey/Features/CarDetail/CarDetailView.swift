@@ -13,9 +13,9 @@ struct CarDetailView: View {
                 content(summary)
             } else {
                 ContentUnavailableView(
-                    "Car Removed",
+                    "Vehicle Removed",
                     systemImage: "car.side",
-                    description: Text("This car is no longer in your family's list.")
+                    description: Text("This vehicle is no longer in your family's list.")
                 )
                 .foregroundStyle(Palette.text)
             }
@@ -31,7 +31,7 @@ struct CarDetailView: View {
     private func content(_ summary: CarSummary) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                CarIcon(status: summary.status, photoURL: summary.car.photoURL, size: 200, fillsWidth: true)
+                CarIcon(status: summary.status, kind: summary.car.kind, photoURL: summary.car.photoURL, size: 200, fillsWidth: true)
 
                 titleBlock(summary)
 
@@ -82,7 +82,7 @@ struct CarDetailView: View {
             SectionLabel("Keys")
             VStack(spacing: 0) {
                 if summary.keys.isEmpty {
-                    Text("No keys added for this car.")
+                    Text("No keys added for this vehicle.")
                         .font(.subheadline)
                         .foregroundStyle(Palette.textMuted)
                         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
@@ -148,11 +148,11 @@ struct CarDetailView: View {
         let isBusy = viewModel.busyCarIDs.contains(summary.id)
         switch viewModel.action(for: summary) {
         case .take:
-            Button("Take car") { viewModel.takeTapped(summary) }
+            Button("Take") { viewModel.takeTapped(summary) }
                 .buttonStyle(.primary)
                 .disabled(isBusy)
         case .giveBack:
-            Button("Return car") { viewModel.returnTapped(summary) }
+            Button("Return") { viewModel.returnTapped(summary) }
                 .buttonStyle(.primary)
                 .disabled(isBusy)
         case .unavailable(let reason):

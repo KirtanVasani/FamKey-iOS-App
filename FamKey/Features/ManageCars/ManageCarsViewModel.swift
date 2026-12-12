@@ -107,13 +107,29 @@ final class ManageCarsViewModel {
         await savePlaces(places + [place])
     }
 
-    /// Keys already at a removed place stay there and still show it, until someone moves them.
-    func removePlaces(at offsets: IndexSet) async {
-        var updated = places
-        updated.remove(atOffsets: offsets)
-        await savePlaces(updated)
+    /// Renames a place and moves every key that sits there to the new name, so nothing is left behind.
+    func renamePlace(_ old: String, to newName: String) async {
+        let others = places.filter { $0 != old }
+        guard let renamed = KeyPlaces.cleaned(newName, existing: others) else {
+            if let problem = KeyPlaces.problem(with: newName, existing: others) {
+                alert = AlertMessage(title: "Couldn't rename the place", message: problem)
+            }
+            return
+        }
+        guard renamed != old else { return }
+        await savePlaces(places.map { $0 == old ? renamed : $0 })
+        guard places.contains(renamed) else { return }
+        do {
+            for var key in keys where key.holder.placeName == old {
+                key.holder = .place(renamed)
+                try await services.keys.updateKey(key, in: householdID)
+            }
+        } catch {
+            alert = AlertMessage(title: "Some keys still show \u{201C}\(old)\u{201D}", error: error)
+        }
     }
 
+    /// Keys already at a removed place stay there and still show it, until someone moves them.
     func removePlace(_ place: String) async {
         await savePlaces(places.filter { $0 != place })
     }

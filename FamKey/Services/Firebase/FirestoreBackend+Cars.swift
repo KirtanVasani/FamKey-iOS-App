@@ -30,6 +30,10 @@ extension FirestoreBackend: CarRepository {
                 "name": car.name,
                 "plate": car.plate,
                 "photoURL": car.photoURL?.absoluteString ?? NSNull(),
+                "kind": car.kind.rawValue,
+                "make": car.make,
+                "model": car.model,
+                "nickname": car.nickname,
             ]
             // "In use" belongs to trips; editing a car must not overwrite it.
             if FirestoreFields.activeTripID(snapshot) == nil {

@@ -59,7 +59,7 @@ struct OnboardingView: View {
                 .foregroundStyle(Palette.text)
                 .padding(.top, 44)
                 .accessibilityAddTraits(.isHeader)
-            Text("One shared screen for the family's cars. See who has which car and where every key is, without a single phone call.")
+            Text("One shared screen for the family's vehicles. See who has which one and where every key is, without a single phone call.")
                 .font(.body)
                 .foregroundStyle(Palette.textMuted)
                 .padding(.top, 14)
@@ -103,7 +103,7 @@ struct OnboardingView: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(viewModel.mode == .join
                      ? "Ask whoever set up FamKey for the 6-letter invite code. It's on their Family tab."
-                     : "You'll be the admin. Add the cars, then share the invite code with the family.")
+                     : "You'll be the admin. Add the vehicles, then share the invite code with the family.")
                     .font(.body)
                     .foregroundStyle(Palette.textMuted)
                     .padding(.top, 10)
@@ -129,7 +129,7 @@ struct OnboardingView: View {
                 case .join:
                     field(
                         title: "Invite code",
-                        footer: viewModel.showsDemoHint ? "To explore with sample cars, use DEMO42." : nil
+                        footer: viewModel.showsDemoHint ? "To explore with sample vehicles, use DEMO42." : nil
                     ) {
                         TextField("", text: $viewModel.inviteCode, prompt: Text("6 letters").foregroundStyle(Palette.textFaint))
                             .font(.system(.title2, design: .monospaced).weight(.semibold))

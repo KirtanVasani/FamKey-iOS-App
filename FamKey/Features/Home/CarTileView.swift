@@ -11,7 +11,7 @@ struct CarTileView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 8) {
-                CarIcon(status: summary.status, photoURL: summary.car.photoURL, size: 48)
+                CarIcon(status: summary.status, kind: summary.car.kind, photoURL: summary.car.photoURL, size: 48)
                 Spacer(minLength: 0)
                 trailing
             }

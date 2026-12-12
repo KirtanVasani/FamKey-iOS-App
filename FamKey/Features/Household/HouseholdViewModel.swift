@@ -32,7 +32,7 @@ final class HouseholdViewModel {
     var isAdmin: Bool { member.isAdmin }
 
     var inviteMessage: String {
-        "Join \(household.name) on FamKey to see which car is free and where its key is. Invite code: \(household.inviteCode)"
+        "Join \(household.name) on FamKey to see which vehicle is free and where its key is. Invite code: \(household.inviteCode)"
     }
 
     var canSaveName: Bool {
