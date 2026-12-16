@@ -17,6 +17,11 @@ extension FirestoreBackend {
                     withVerificationID: verification.verificationID, verificationCode: verification.code
                 )
                 _ = try await user.reauthenticate(with: credential)
+            } else if let number = Self.phoneNumber(fromNumberOnlyEmail: user.email) {
+                // Number-only account (SMS off): its password is known, so this needs no code.
+                _ = try await user.reauthenticate(with: EmailAuthProvider.credential(
+                    withEmail: Self.numberOnlyEmail(for: number), password: Self.numberOnlyPassword(for: number)
+                ))
             }
 
             let driving = try await cars(householdID).whereField("driverId", isEqualTo: member.id).getDocuments()

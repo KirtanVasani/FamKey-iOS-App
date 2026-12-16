@@ -28,13 +28,10 @@ struct ProfileTests {
         #expect(session.household == nil)
     }
 
-    @Test func bypassLogOutComesBackToTheSameFamily() async throws {
+    @Test func bypassLogOutThenSameNumberComesBack() async throws {
         let wrapped = FakeAccountService()
-        await wrapped.setCurrentSession(RestoredSession(household: DemoData.household, member: DemoData.mom))
-        let bypass = BypassOTPAccountService(wrapping: wrapped, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)") ?? .standard)
-        let id = try await bypass.sendCode(to: "+919167990251")
-        _ = try await bypass.signIn(with: PhoneVerification(verificationID: id, code: "0000"), currentHouseholdID: DemoData.householdID)
-
+        await wrapped.setFamily(RestoredSession(household: DemoData.household, member: DemoData.mom), for: "+919167990251")
+        let bypass = BypassOTPAccountService(wrapping: wrapped)
         try await bypass.signOut()
         #expect(await bypass.signedInPhoneNumber() == nil)
 

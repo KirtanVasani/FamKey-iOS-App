@@ -28,7 +28,10 @@ The app picks its backend at launch:
 1. In the [Firebase console](https://console.firebase.google.com) create a project (the free Spark plan is enough).
 2. Add an iOS app with bundle ID `com.kirtanvasani.FamKey` and download `GoogleService-Info.plist`
    into the `FamKey/` folder. It is in `.gitignore`; don't commit it.
-3. **Build → Authentication → Sign-in method**: enable **Anonymous** and **Phone**.
+3. **Build → Authentication → Sign-in method**: enable **Google**, **Email/Password**, **Anonymous**
+   and **Phone** (Phone is only for the phone sign-in kept for later; see below).
+   After enabling Google, download `GoogleService-Info.plist` again: it then contains `CLIENT_ID`.
+   Its `REVERSED_CLIENT_ID` must be listed as a URL scheme in `FamKey-Info.plist`, so Google can return to the app.
    Sending real SMS may need the project on the Blaze (pay as you go) plan. For testing without SMS, add
    numbers with fixed codes under **Phone → Phone numbers for testing**.
 4. **Build → Firestore Database**: create the database (production mode, a region near you, e.g. `asia-south1`).
@@ -42,12 +45,25 @@ The app picks its backend at launch:
 
 ### Accounts
 
+People sign in with **Google** or **email and password** (both free, no SMS). Each Google account or email
+has its own FamKey account, so it opens its own family on any iPhone. "Forgot password" sends a free reset
+email from Firebase. Someone already in a family without either can add one from Profile → Account, which
+keeps their family. The phone-number sign-in below is still in the code,
+ready for when paid SMS is set up, but the first screen only offers Google.
+
 Every phone starts with an anonymous Firebase account. Signing in with a phone number and SMS code is the
 first onboarding step (it can be skipped only against the emulator). It ties that account to the number, so
 after a reinstall or on a new iPhone, signing in with the same number goes straight back to their family.
 Without push notifications, Firebase checks the app with a short reCAPTCHA web page before sending the SMS.
 `users/{uid}` stores which family an account belongs to for this. People who joined before signing in
 can do it from Family → Account.
+
+**Until SMS is set up** (`FirebaseSetup.usesOTPBypass = true`), the code is always `0000` and no SMS is sent.
+Each phone number still gets its own Firebase account, made with Email/Password behind the scenes
+(`919876543210@phone.famkey.invalid`; no email is sent). So your number opens your family, and any other
+number is offered Join or Create. Anyone can type any number, so this is for family testing only.
+When SMS works, set `usesOTPBypass` to `false`: the first real sign-in for each number moves its account
+onto the phone number and removes the password, so families carry over.
 
 ### Offline
 

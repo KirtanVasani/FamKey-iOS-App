@@ -18,6 +18,12 @@ enum FamKeyError: LocalizedError, Equatable, Sendable {
     case offline
     case noAccess
     case phoneNumberInUse
+    case googleAccountInUse
+    case googleAccountMismatch
+    case wrongEmailOrPassword
+    case emailInUse
+    case invalidEmail
+    case weakPassword
     case signInFailed
     case signInUnavailable
     case invalidPhoneNumber
@@ -64,6 +70,18 @@ enum FamKeyError: LocalizedError, Equatable, Sendable {
             return "You don't have access to this family anymore."
         case .phoneNumberInUse:
             return "This phone number is already used by another FamKey account. To switch to it, leave this family first, then sign in again."
+        case .googleAccountInUse:
+            return "This Google account is already used by another FamKey account. To switch to it, log out first, then sign in with it."
+        case .wrongEmailOrPassword:
+            return "That email and password don't match. Check them, or tap Forgot password."
+        case .emailInUse:
+            return "This email already has a FamKey account. Tap Sign in instead."
+        case .invalidEmail:
+            return "That email doesn't look right. Check it and try again."
+        case .weakPassword:
+            return "Choose a longer password: at least 6 characters."
+        case .googleAccountMismatch:
+            return "Pick the same Google account you signed in with."
         case .signInFailed:
             return "Sign-in didn't finish. Please try again."
         case .signInUnavailable:

@@ -21,9 +21,11 @@ enum FirebaseSetup {
         if Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()
             if let app = FirebaseApp.app() {
-                var services = AppServices.firestore(FirestoreBackend(app: app), mode: .firebase)
+                let backend = FirestoreBackend(app: app)
+                var services = AppServices.firestore(backend, mode: .firebase)
+                services.google = GoogleSignInAuthorizer(app: app)
                 if usesOTPBypass {
-                    services.accounts = BypassOTPAccountService(wrapping: services.accounts)
+                    services.accounts = BypassOTPAccountService(wrapping: backend)
                 }
                 return services
             }
@@ -33,6 +35,7 @@ enum FirebaseSetup {
 
     /// Passes links meant for Firebase Auth (phone sign-in's web check) back to it.
     static func handleOpenURL(_ url: URL) {
+        if GoogleSignInAuthorizer.handle(url) { return }
         for app in FirebaseApp.allApps?.values.map({ $0 }) ?? [] where Auth.auth(app: app).canHandle(url) {
             return
         }

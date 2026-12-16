@@ -11,6 +11,8 @@ struct AppServices: Sendable {
     var accounts: any AccountService = LocalAccountService()
     var mode: BackendMode = .local
     var connection: any ConnectionMonitor = AlwaysOnlineMonitor()
+    /// Google's "Choose an account" screen.
+    var google: any GoogleAuthorizing = UnavailableGoogleAuthorizer()
 
     static func local(_ backend: InMemoryBackend) -> AppServices {
         AppServices(households: backend, cars: backend, keys: backend, trips: backend, reservations: backend,

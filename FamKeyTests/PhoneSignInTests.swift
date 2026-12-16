@@ -79,7 +79,7 @@ struct PhoneSignInTests {
         #expect(!viewModel.canVerify)
         viewModel.code = "123456"
         await viewModel.verify()
-        #expect(received == PhoneVerification(verificationID: "verification-1", code: "123456"))
+        #expect(received == PhoneVerification(verificationID: "verification-1", code: "123456", phoneNumber: "+919876543210"))
         #expect(viewModel.isFinished)
     }
 

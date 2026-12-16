@@ -15,6 +15,9 @@ struct ProfileView: View {
     @State private var libraryItem: PhotosPickerItem?
     @State private var isConfirmingDelete = false
     @State private var phoneSheet: PhoneSheet?
+    @State private var emailSheet: EmailSignInViewModel?
+    @State private var isAskingPassword = false
+    @State private var deletionPassword = ""
     @FocusState private var isNameFocused: Bool
 
     var body: some View {
@@ -105,7 +108,12 @@ struct ProfileView: View {
                 titleVisibility: .visible
             ) {
                 Button("Delete Account", role: .destructive) {
-                    if viewModel.deletionNeedsCode, let confirmation = viewModel.makeDeletionConfirmation() {
+                    if viewModel.isGoogleAccount {
+                        Task { await viewModel.deleteGoogleAccount() }
+                    } else if viewModel.isEmailAccount {
+                        deletionPassword = ""
+                        isAskingPassword = true
+                    } else if viewModel.deletionNeedsCode, let confirmation = viewModel.makeDeletionConfirmation() {
                         phoneSheet = PhoneSheet(viewModel: confirmation, isDeletion: true)
                     } else {
                         Task { await viewModel.deleteAccount() }
@@ -115,6 +123,18 @@ struct ProfileView: View {
             } message: {
                 Text(Self.deleteMessage)
             }
+            .alert("Confirm it's you", isPresented: $isAskingPassword) {
+                SecureField("Password", text: $deletionPassword)
+                    .textContentType(.password)
+                Button("Delete Account", role: .destructive) {
+                    let password = deletionPassword
+                    Task { await viewModel.deleteEmailAccount(password: password) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Type your FamKey password to delete your account.")
+            }
+            .sheet(item: $emailSheet) { EmailSignInSheet(viewModel: $0) }
             .sheet(item: $phoneSheet) { sheet in
                 if sheet.isDeletion {
                     PhoneSignInSheet(
@@ -209,26 +229,60 @@ struct ProfileView: View {
     private var accountSection: some View {
         group(
             title: "Account",
-            footer: viewModel.isSignedIn == true
-                ? "If you reinstall FamKey or get a new iPhone, sign in with this number to come back to this family."
-                : "Add your phone number so you can get back into this family after reinstalling FamKey or changing phones."
+            footer: viewModel.isGoogleAccount
+                ? "If you reinstall FamKey or get a new iPhone, sign in with this Google account to come back to this family."
+                : viewModel.isEmailAccount
+                ? "If you reinstall FamKey or get a new iPhone, sign in with this email and your password to come back to this family."
+                : "Add Google or an email so you can get back into this family after logging out, reinstalling FamKey or changing phones."
         ) {
-            switch viewModel.isSignedIn {
-            case .some(true):
-                Label(viewModel.phoneNumber.map(PhoneNumber.displayed) ?? "Signed in", systemImage: "checkmark.seal.fill")
-                    .foregroundStyle(Palette.text)
-                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-            case .some(false):
-                Button {
-                    phoneSheet = PhoneSheet(viewModel: viewModel.makePhoneLink(), isDeletion: false)
-                } label: {
-                    Label("Add phone number", systemImage: "phone.fill")
-                }
-                .buttonStyle(.primary)
-                .padding(.vertical, 12)
-            case .none:
+            switch (viewModel.isSignedIn, viewModel.account) {
+            case (.none, _):
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: 50)
+            case (_, .google(let email)?):
+                HStack(spacing: 12) {
+                    GoogleMark()
+                    Text(email)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                .foregroundStyle(Palette.text)
+                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+            case (_, .email(let email)?):
+                Label(email, systemImage: "envelope.fill")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .foregroundStyle(Palette.text)
+                    .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+            case (_, let other):
+                if case .phone(let number)? = other {
+                    Label(PhoneNumber.displayed(number), systemImage: "checkmark.seal.fill")
+                        .foregroundStyle(Palette.text)
+                        .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                }
+                Button {
+                    Task { await viewModel.connectGoogle() }
+                } label: {
+                    ZStack {
+                        HStack(spacing: 10) {
+                            GoogleMark()
+                            Text("Connect Google account")
+                        }
+                        .opacity(viewModel.isConnectingGoogle ? 0 : 1)
+                        if viewModel.isConnectingGoogle { ProgressView().tint(Palette.onAccent) }
+                    }
+                }
+                .buttonStyle(.primary)
+                .disabled(viewModel.isConnectingGoogle)
+                .padding(.top, 12)
+                Button {
+                    emailSheet = viewModel.makeEmailLink()
+                } label: {
+                    Label("Add email & password", systemImage: "envelope.fill")
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.pillQuiet)
+                .padding(.bottom, 12)
             }
         }
     }

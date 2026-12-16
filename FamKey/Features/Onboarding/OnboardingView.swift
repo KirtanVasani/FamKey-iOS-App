@@ -4,7 +4,7 @@ import SwiftUI
 struct OnboardingView: View {
     @State private var viewModel: OnboardingViewModel
     @FocusState private var focusedField: Field?
-    @State private var phoneSignIn: PhoneSignInViewModel?
+    @State private var emailSignIn: EmailSignInViewModel?
 
     private enum Field { case name, code, family }
 
@@ -21,7 +21,7 @@ struct OnboardingView: View {
                 }
             }
             .task { await viewModel.checkExistingAccount() }
-            .sheet(item: $phoneSignIn) { PhoneSignInSheet(viewModel: $0) }
+            .sheet(item: $emailSignIn) { EmailSignInSheet(viewModel: $0) }
             .alert(
                 viewModel.alert?.title ?? "",
                 isPresented: Binding(
@@ -68,12 +68,31 @@ struct OnboardingView: View {
             Spacer(minLength: 24)
             VStack(spacing: 14) {
                 Button {
-                    phoneSignIn = viewModel.makePhoneSignIn()
+                    Task { await viewModel.signInWithGoogle() }
                 } label: {
-                    Label("Continue with phone number", systemImage: "phone.fill")
+                    ZStack {
+                        HStack(spacing: 10) {
+                            GoogleMark()
+                            Text("Continue with Google")
+                        }
+                        .opacity(viewModel.isWorking ? 0 : 1)
+                        if viewModel.isWorking { ProgressView().tint(Palette.onAccent) }
+                    }
                 }
                 .buttonStyle(.primary)
-                Text("We'll text you a code. Your number keeps your place in the family if you reinstall FamKey or get a new iPhone. Free for families, no ads.")
+                .disabled(viewModel.isWorking)
+                Button {
+                    emailSignIn = viewModel.makeEmailSignIn()
+                } label: {
+                    Label("Continue with email", systemImage: "envelope.fill")
+                        .font(.headline)
+                        .foregroundStyle(Palette.text)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                        .card(radius: 16, stroke: Palette.lineStrong)
+                }
+                .buttonStyle(.plain)
+                .disabled(viewModel.isWorking)
+                Text("Your Google account or email keeps your place in the family if you reinstall FamKey or get a new iPhone. Free for families, no ads.")
                     .font(.footnote)
                     .foregroundStyle(Palette.textMuted)
                     .multilineTextAlignment(.center)

@@ -15,6 +15,35 @@ final class HouseholdViewModel {
     private(set) var isSignedIn: Bool?
     /// The number this account is tied to, when signed in.
     private(set) var phoneNumber: String?
+    /// How this account signs in (Google, or a phone number), when signed in.
+    private(set) var account: SignedInAccount?
+    private(set) var isConnectingGoogle = false
+
+    var isGoogleAccount: Bool { account?.isGoogle == true }
+    var isEmailAccount: Bool { if case .email = account { true } else { false } }
+    /// Accounts with neither Google nor an email can add one, so the family can be found again.
+    var canAddSignIn: Bool { isSignedIn != nil && !isGoogleAccount && !isEmailAccount }
+
+    /// The sheet for adding an email and password to this account, keeping this family.
+    func makeEmailLink() -> EmailSignInViewModel {
+        EmailSignInViewModel(accounts: services.accounts, allowsSignIn: false) { [weak self] _, email, password in
+            guard let self else { return }
+            _ = try await services.accounts.createAccount(email: email, password: password, currentHouseholdID: household.id)
+            await loadAccount()
+        }
+    }
+
+    /// Email accounts confirm the deletion with their password.
+    func deleteEmailAccount(password: String) async {
+        isDeletingAccount = true
+        defer { isDeletingAccount = false }
+        do {
+            try await services.accounts.reauthenticate(password: password)
+            try await deleteAccount(verification: nil)
+        } catch {
+            alert = AlertMessage(title: "Couldn't delete your account", error: error)
+        }
+    }
     private(set) var isDeletingAccount = false
 
     let household: Household
@@ -64,7 +93,23 @@ final class HouseholdViewModel {
     func loadAccount() async {
         guard showsAccountSection else { return }
         phoneNumber = await services.accounts.signedInPhoneNumber()
-        isSignedIn = phoneNumber != nil
+        account = await services.accounts.signedInAccount()
+        isSignedIn = account != nil
+    }
+
+    /// Adds a Google account to this account, keeping this family. Afterwards, signing in with
+    /// that Google account on any iPhone comes back here.
+    func connectGoogle() async {
+        guard !isConnectingGoogle else { return }
+        isConnectingGoogle = true
+        defer { isConnectingGoogle = false }
+        do {
+            guard let tokens = try await services.google.authorize() else { return }
+            _ = try await services.accounts.signIn(withGoogle: tokens, currentHouseholdID: household.id)
+            await loadAccount()
+        } catch {
+            alert = AlertMessage(title: "Couldn't connect Google", error: error)
+        }
     }
 
     /// Adds a phone number to an account that joined without one, keeping this family.
@@ -115,7 +160,20 @@ final class HouseholdViewModel {
     }
 
     /// Accounts tied to a phone number confirm the deletion with a fresh SMS code.
-    var deletionNeedsCode: Bool { isSignedIn == true && phoneNumber != nil }
+    var deletionNeedsCode: Bool { !isGoogleAccount && !isEmailAccount && isSignedIn == true && phoneNumber != nil }
+
+    /// Google accounts confirm the deletion by picking the Google account again.
+    func deleteGoogleAccount() async {
+        isDeletingAccount = true
+        defer { isDeletingAccount = false }
+        do {
+            guard let tokens = try await services.google.authorize() else { return }
+            try await services.accounts.reauthenticate(withGoogle: tokens)
+            try await deleteAccount(verification: nil)
+        } catch {
+            alert = AlertMessage(title: "Couldn't delete your account", error: error)
+        }
+    }
 
     /// The code sheet for confirming deletion. Errors (like still holding a key) show in the sheet.
     func makeDeletionConfirmation() -> PhoneSignInViewModel? {
@@ -143,9 +201,16 @@ final class HouseholdViewModel {
 
     /// Signed-in accounts get back in with their phone number; others need the invite code.
     var logOutMessage: String {
-        isSignedIn == true
-            ? "Sign in again with your phone number to come back to \(household.name)."
-            : "You'll need the invite code \(household.inviteCode) to come back to \(household.name)."
+        if case .google(let email) = account {
+            return "Sign in again with Google (\(email)) to come back to \(household.name)."
+        }
+        if case .email(let email) = account {
+            return "Sign in again with \(email) and your password to come back to \(household.name)."
+        }
+        if isSignedIn == true, services.google is UnavailableGoogleAuthorizer {
+            return "Sign in again with your phone number to come back to \(household.name)."
+        }
+        return "You'll need the invite code \(household.inviteCode) to come back to \(household.name). Add Google or an email first to sign back in with it instead."
     }
 
     func logOut() async {

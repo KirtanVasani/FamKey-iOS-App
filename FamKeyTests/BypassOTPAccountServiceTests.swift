@@ -4,12 +4,8 @@ import Testing
 
 @MainActor
 struct BypassOTPAccountServiceTests {
-    private func makeService(_ wrapped: FakeAccountService = FakeAccountService()) -> BypassOTPAccountService {
-        BypassOTPAccountService(wrapping: wrapped, defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)") ?? .standard)
-    }
-
     @Test func zeroZeroZeroZeroSignsIn() async throws {
-        let service = makeService()
+        let service = BypassOTPAccountService(wrapping: FakeAccountService())
         var received: PhoneVerification?
         let viewModel = PhoneSignInViewModel(accounts: service) { received = $0 }
         #expect(viewModel.codeLength == 4)
@@ -27,17 +23,32 @@ struct BypassOTPAccountServiceTests {
     }
 
     @Test func otherCodesAreRefused() async {
-        let service = makeService()
+        let wrapped = FakeAccountService()
+        let service = BypassOTPAccountService(wrapping: wrapped)
         _ = try? await service.sendCode(to: "+919167990251")
         await #expect(throws: FamKeyError.wrongCode) {
             _ = try await service.signIn(with: PhoneVerification(verificationID: "otp-bypass", code: "1234"), currentHouseholdID: nil)
         }
-        #expect(await service.signedInPhoneNumber() == nil)
+        #expect(await wrapped.numberSignIns.isEmpty)
     }
 
-    @Test func deletingGoesToTheRealServiceAndForgetsTheNumber() async throws {
+    @Test func eachNumberGetsItsOwnFamily() async throws {
         let wrapped = FakeAccountService()
-        let service = makeService(wrapped)
+        await wrapped.setFamily(RestoredSession(household: DemoData.household, member: DemoData.dad), for: "+919833170797")
+        let service = BypassOTPAccountService(wrapping: wrapped)
+
+        let mine = try await service.signIn(with: PhoneVerification(verificationID: "otp-bypass", code: "0000", phoneNumber: "+919833170797"), currentHouseholdID: nil)
+        #expect(mine?.member == DemoData.dad)
+
+        try await service.signOut()
+        let someoneElse = try await service.signIn(with: PhoneVerification(verificationID: "otp-bypass", code: "0000", phoneNumber: "+919167990251"), currentHouseholdID: nil)
+        #expect(someoneElse == nil, "Another number is offered Join or Create")
+        #expect(await service.signedInPhoneNumber() == "+919167990251")
+    }
+
+    @Test func deletingGoesToTheRealService() async throws {
+        let wrapped = FakeAccountService()
+        let service = BypassOTPAccountService(wrapping: wrapped)
         let id = try await service.sendCode(to: "+919167990251")
         _ = try await service.signIn(with: PhoneVerification(verificationID: id, code: "0000"), currentHouseholdID: nil)
 
@@ -45,7 +56,6 @@ struct BypassOTPAccountServiceTests {
 
         let deletions = await wrapped.deletions
         #expect(deletions.map(\.memberID) == [DemoData.dad.id])
-        #expect(deletions.first?.verification == nil, "The anonymous Firebase account needs no SMS to delete")
-        #expect(await service.signedInPhoneNumber() == nil)
+        #expect(deletions.first?.verification == nil, "Number-only accounts need no SMS to delete")
     }
 }

@@ -134,3 +134,73 @@ struct PhoneSignInEmulatorTests {
         }
     }
 }
+
+/// Signing in by number alone (0000, SMS off) against the Auth emulator.
+@Suite(.enabled(if: Emulator.isEnabled), .serialized)
+struct NumberOnlySignInEmulatorTests {
+    private func uniqueNumber() -> String { "+9198" + String(Int.random(in: 10_000_000...99_999_999)) }
+
+    @Test func eachNumberHasItsOwnFamily() async throws {
+        let phone = try Emulator.person()
+        let mine = uniqueNumber()
+
+        #expect(try await phone.signIn(phoneNumber: mine, currentHouseholdID: nil) == nil)
+        let (household, member) = try await phone.createHousehold(name: "Vasanis", adminName: "Kirtan")
+        #expect(await phone.signedInPhoneNumber() == mine)
+
+        // Log out, then someone else's number: a fresh account with no family.
+        try await phone.signOut()
+        let other = uniqueNumber()
+        #expect(try await phone.signIn(phoneNumber: other, currentHouseholdID: nil) == nil)
+        #expect(try await phone.currentUserID() != member.id)
+
+        // Back to my number, even from another phone: my family again.
+        let otherPhone = try Emulator.person()
+        let restored = try await otherPhone.signIn(phoneNumber: mine, currentHouseholdID: nil)
+        #expect(restored?.household.id == household.id)
+        #expect(restored?.member.id == member.id)
+    }
+
+    @Test func existingFamilyOnThisPhoneIsKeptByTheFirstNumber() async throws {
+        let phone = try Emulator.person()
+        let (household, member) = try await phone.createHousehold(name: "Family", adminName: "Dad")  // anonymous, as before
+        let restored = try await phone.signIn(phoneNumber: uniqueNumber(), currentHouseholdID: nil)
+        #expect(restored?.household.id == household.id)
+        #expect(try await phone.currentUserID() == member.id)
+    }
+
+    @Test func numberOnlyAccountsCanBeDeleted() async throws {
+        let phone = try Emulator.person()
+        _ = try await phone.signIn(phoneNumber: uniqueNumber(), currentHouseholdID: nil)
+        let (_, member) = try await phone.createHousehold(name: "Family", adminName: "Dad")
+        try await phone.deleteAccount(member: member, verification: nil)
+        #expect(await phone.signedInPhoneNumber() == nil)
+    }
+}
+
+extension PhoneSignInEmulatorTests {
+    /// When SMS is switched on, a family made with 0000 moves onto the verified number.
+    @Test func realSMSTakesOverANumberOnlyAccount() async throws {
+        let number = uniqueNumber()
+        let before = try Emulator.person()
+        _ = try await before.signIn(phoneNumber: number, currentHouseholdID: nil)
+        let (household, member) = try await before.createHousehold(name: "Family", adminName: "Dad")
+
+        let after = try Emulator.person()
+        let sms = try await verification(after, number: number)
+        let restored = try await after.signIn(
+            with: PhoneVerification(verificationID: sms.verificationID, code: sms.code, phoneNumber: number),
+            currentHouseholdID: nil
+        )
+
+        #expect(restored?.household.id == household.id)
+        #expect(try await after.currentUserID() == member.id)
+        #expect(await after.signedInPhoneNumber() == number)
+        // The worked-out password no longer opens the account.
+        let again = try Emulator.person()
+        #expect(try await again.moveNumberOnlyAccount(
+            to: PhoneAuthProvider.provider(auth: again.auth).credential(withVerificationID: "x", verificationCode: "1"),
+            phoneNumber: number
+        ) == false)
+    }
+}

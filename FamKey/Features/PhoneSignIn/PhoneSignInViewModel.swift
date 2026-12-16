@@ -105,7 +105,7 @@ final class PhoneSignInViewModel: Identifiable {
         defer { isWorking = false }
         errorMessage = nil
         do {
-            try await onVerified(PhoneVerification(verificationID: verificationID, code: code))
+            try await onVerified(PhoneVerification(verificationID: verificationID, code: code, phoneNumber: sentTo))
             isFinished = true
         } catch {
             show(error)

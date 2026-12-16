@@ -7,6 +7,8 @@
 	page (reCAPTCHA) and comes back to FamKey through this URL scheme. It is "app-" plus GOOGLE_APP_ID
 	from GoogleService-Info.plist with ":" replaced by "-". It's a public identifier, not a secret.
 	The second scheme is for the Firebase Local Emulator (demo project used in tests).
+	Google sign-in comes back through the third one: REVERSED_CLIENT_ID from GoogleService-Info.plist,
+	also public. If you download a new GoogleService-Info.plist, check it still matches.
 	Everything else in Info.plist is generated from the build settings.
 	-->
 	<key>CFBundleURLTypes</key>
@@ -18,6 +20,7 @@
 			<array>
 				<string>app-1-1021442545147-ios-09cf0730ff4ff8e5df275e</string>
 				<string>app-1-000000000000-ios-0000000000000000</string>
+				<string>com.googleusercontent.apps.1021442545147-1j16rr63m61po79q6uk4j5jvcd9n6cak</string>
 			</array>
 		</dict>
 	</array>

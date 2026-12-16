@@ -137,7 +137,7 @@ final class FirestoreBackend: @unchecked Sendable {
             case .credentialAlreadyInUse: return FamKeyError.phoneNumberInUse
             // A sign-in method that is switched off in the Firebase console.
             case .operationNotAllowed, .adminRestrictedOperation:
-                return FamKeyError.firebaseSetupIncomplete("a sign-in method (Anonymous or Phone) is switched off")
+                return FamKeyError.firebaseSetupIncomplete("a sign-in method (Anonymous, Phone or Email/Password) is switched off")
             default: return error
             }
         }

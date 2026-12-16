@@ -12,7 +12,7 @@ final class OnboardingViewModel {
         var title: String { self == .join ? "Join Family" : "Create Family" }
     }
 
-    /// Online families start by signing in with a phone number; on-device mode goes straight to the details.
+    /// Online families start by signing in with Google; on-device mode goes straight to the details.
     enum Step: Equatable {
         case signIn
         case details
@@ -41,7 +41,7 @@ final class OnboardingViewModel {
 
     /// Someone who left a family is still signed in, so they skip straight to the details.
     func checkExistingAccount() async {
-        guard step == .signIn, await services.accounts.signedInPhoneNumber() != nil else { return }
+        guard step == .signIn, await services.accounts.signedInAccount() != nil else { return }
         step = .details
     }
 
@@ -50,6 +50,41 @@ final class OnboardingViewModel {
     func makePhoneSignIn() -> PhoneSignInViewModel {
         PhoneSignInViewModel(accounts: services.accounts) { [weak self] verification in
             try await self?.signIn(with: verification)
+        }
+    }
+
+    /// Google's account picker, then straight into the family if this Google account has one,
+    /// otherwise on to joining or creating a family.
+    func signInWithGoogle() async {
+        guard !isWorking else { return }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            guard let tokens = try await services.google.authorize() else { return }  // closed the picker
+            if let restored = try await services.accounts.signIn(withGoogle: tokens, currentHouseholdID: nil) {
+                session.signIn(household: restored.household, member: restored.member)
+                return
+            }
+            step = .details
+        } catch {
+            alert = AlertMessage(title: "Couldn't sign in with Google", error: error)
+        }
+    }
+
+    /// The email sheet. Once signed in, the person goes into their family if the email has one,
+    /// otherwise on to joining or creating a family.
+    func makeEmailSignIn() -> EmailSignInViewModel {
+        EmailSignInViewModel(accounts: services.accounts) { [weak self] mode, email, password in
+            guard let self else { return }
+            let restored = switch mode {
+            case .signIn: try await services.accounts.signIn(email: email, password: password)
+            case .create: try await services.accounts.createAccount(email: email, password: password, currentHouseholdID: nil)
+            }
+            if let restored {
+                session.signIn(household: restored.household, member: restored.member)
+            } else {
+                step = .details
+            }
         }
     }
 

@@ -7,6 +7,7 @@ extension FirestoreBackend: AccountService {
     func userDocument(_ uid: String) -> DocumentReference { db.collection("users").document(uid) }
 
     func signedInPhoneNumber() async -> String? {
+        if let number = Self.phoneNumber(fromNumberOnlyEmail: auth.currentUser?.email) { return number }
         guard let user = auth.currentUser,
               user.providerData.contains(where: { $0.providerID == PhoneAuthProviderID })
         else { return nil }
@@ -28,6 +29,12 @@ extension FirestoreBackend: AccountService {
             withVerificationID: verification.verificationID, verificationCode: verification.code
         )
         do {
+            // This number was used while SMS was off (0000): move that account onto the phone number.
+            if currentHouseholdID == nil, let number = verification.phoneNumber,
+               try await moveNumberOnlyAccount(to: credential, phoneNumber: number) {
+                guard let uid = auth.currentUser?.uid else { throw FamKeyError.signInFailed }
+                return try await restoredSession(for: uid)
+            }
             if let user = auth.currentUser, user.isAnonymous {
                 do {
                     // Add the phone number to this phone's account. The user ID stays the same.
@@ -73,7 +80,7 @@ extension FirestoreBackend: AccountService {
     }
 
     /// The family this account belongs to, if it is still a member.
-    private func restoredSession(for uid: String) async throws -> RestoredSession? {
+    func restoredSession(for uid: String) async throws -> RestoredSession? {
         guard let householdID = try await userDocument(uid).getDocument().data()?["householdId"] as? String else {
             return nil
         }
